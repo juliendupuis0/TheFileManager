@@ -1,17 +1,226 @@
-const { eq } = require("drizzle-orm");
-const db = require("@/database/db.js");
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
+const { desc, eq, inArray, isNull } = require('drizzle-orm');
+const db = require('@/database/db.js');
+const {
+    file,
+    directory,
+    fileCollections,
+    directoryCollections,
+    versions,
+} = require('@/database/schema.js');
 
 async function allFiles() {
-   return await db.select({id : file.id}).from(file);
+    return db.select({ id: file.id }).from(file);
 }
 
-async function directoryFiles(dir) {
-    return await db.select({id : file.id}).from(file).innerJoin(directory,eq(file.directoryId,directory.id)).where(eq(file.directoryId,dir));
+async function createFolder(name, parentId) {
+    return db.transaction(async (tx) => {
+        const [createdFolder] = await tx
+            .insert(directory)
+            .values({ name, parentId })
+            .returning({ id: directory.id });
+
+        await tx.insert(versions).values({
+            type: 'creation',
+            directoryId: createdFolder.id,
+        });
+
+        return createdFolder;
+    });
 }
 
-async function collectionFile(col) {
-    return await db.select({id : file.id}).from(file).innerJoin(fileCollections,eq(file.id,fileCollections.fileId)).innerJoin(collection,eq(fileCollections.collectionId,collection.id)).where(eq(collection.id,col));
+async function getItemsInDirectory(directoryId) {
+    const fileParent = directoryId === null
+        ? isNull(file.parentId)
+        : eq(file.parentId, Number(directoryId));
+    const directoryParent = directoryId === null
+        ? isNull(directory.parentId)
+        : eq(directory.parentId, Number(directoryId));
+
+    const files = await db.select().from(file).where(fileParent);
+    const directories = await db.select().from(directory).where(directoryParent);
+    return { files, directories };
 }
 
-module.exports = { collectionFile, allFiles, directoryFiles };
+async function getDirectoryParentId(directoryId) {
+    const [currentDirectory] = await db
+        .select({ parentId: directory.parentId })
+        .from(directory)
+        .where(eq(directory.id, Number(directoryId)))
+        .limit(1);
+    return currentDirectory?.parentId ?? null;
+}
+
+async function changeName(id, newName, type = 'file', extension) {
+    if (type === 'folder') {
+        return db
+            .update(directory)
+            .set({ name: newName })
+            .where(eq(directory.id, id))
+            .returning({ id: directory.id });
+    }
+
+    const values = { name: newName };
+    if (extension !== undefined) values.extension = extension;
+
+    return db.transaction(async (tx) => {
+        const updated = await tx
+            .update(file)
+            .set(values)
+            .where(eq(file.id, id))
+            .returning({ id: file.id });
+
+        if (updated.length > 0) {
+            await tx.insert(versions).values({ type: 'renommage', fileId: id });
+        }
+        return updated;
+    });
+}
+
+async function getItemVersions(id, type) {
+    const itemIdColumn = type === 'folder' ? versions.directoryId : versions.fileId;
+    return db
+        .select({
+            id: versions.id,
+            type: versions.type,
+            date: versions.date,
+        })
+        .from(versions)
+        .where(eq(itemIdColumn, id))
+        .orderBy(desc(versions.date), desc(versions.id));
+}
+
+async function getFolderMoveError(tx, folderId, destinationId) {
+    if (destinationId === folderId) return 'self-drop';
+
+    const visited = new Set();
+    let ancestorId = destinationId;
+    while (ancestorId !== null) {
+        if (ancestorId === folderId || visited.has(ancestorId)) {
+            return 'invalid-folder-hierarchy';
+        }
+        visited.add(ancestorId);
+
+        const [ancestor] = await tx
+            .select({ parentId: directory.parentId })
+            .from(directory)
+            .where(eq(directory.id, ancestorId))
+            .limit(1);
+        if (!ancestor) return 'destination-not-found';
+        ancestorId = ancestor.parentId;
+    }
+
+    return null;
+}
+
+async function moveItem(id, type, parentId) {
+    return db.transaction(async (tx) => {
+        const isFolder = type === 'folder';
+        const table = isFolder ? directory : file;
+        const idColumn = isFolder ? directory.id : file.id;
+        const parentColumn = isFolder ? directory.parentId : file.parentId;
+        const versionKey = isFolder ? 'directoryId' : 'fileId';
+
+        const [item] = await tx
+            .select({ parentId: parentColumn })
+            .from(table)
+            .where(eq(idColumn, id))
+            .limit(1);
+        if (!item) return { reason: 'item-not-found' };
+
+        if (isFolder) {
+            const moveError = await getFolderMoveError(tx, id, parentId);
+            if (moveError) return { reason: moveError };
+        } else if (parentId !== null) {
+            const [destination] = await tx
+                .select({ id: directory.id })
+                .from(directory)
+                .where(eq(directory.id, parentId))
+                .limit(1);
+            if (!destination) return { reason: 'destination-not-found' };
+        }
+
+        if (item.parentId === parentId) return { reason: 'same-location' };
+
+        await tx.update(table).set({ parentId }).where(eq(idColumn, id));
+        await tx.insert(versions).values({
+            type: 'deplacement',
+            [versionKey]: id,
+        });
+        return { moved: true };
+    });
+}
+
+async function getFolderTreeIds(tx, rootId) {
+    const ids = [rootId];
+    for (let index = 0; index < ids.length; index += 1) {
+        const children = await tx
+            .select({ id: directory.id })
+            .from(directory)
+            .where(eq(directory.parentId, ids[index]));
+        ids.push(...children.map((child) => child.id));
+    }
+    return ids;
+}
+
+async function deleteItem(id, type, deleteStorageFiles) {
+    if (type !== 'file' && type !== 'folder') {
+        throw new Error('Invalid item type.');
+    }
+
+    return db.transaction(async (tx) => {
+        let directoryIds = [];
+        let fileIds = [];
+
+        if (type === 'folder') {
+            const [folder] = await tx
+                .select({ id: directory.id })
+                .from(directory)
+                .where(eq(directory.id, id))
+                .limit(1);
+            if (!folder) return null;
+
+            directoryIds = await getFolderTreeIds(tx, id);
+            const files = await tx
+                .select({ id: file.id })
+                .from(file)
+                .where(inArray(file.parentId, directoryIds));
+            fileIds = files.map((item) => item.id);
+        } else {
+            const [existingFile] = await tx
+                .select({ id: file.id })
+                .from(file)
+                .where(eq(file.id, id))
+                .limit(1);
+            if (!existingFile) return null;
+            fileIds = [id];
+        }
+
+        if (fileIds.length > 0) {
+            await tx.delete(fileCollections).where(inArray(fileCollections.fileId, fileIds));
+            await tx.delete(versions).where(inArray(versions.fileId, fileIds));
+            await tx.delete(file).where(inArray(file.id, fileIds));
+        }
+
+        if (directoryIds.length > 0) {
+            await tx.delete(directoryCollections).where(inArray(directoryCollections.directoryId, directoryIds));
+            await tx.delete(versions).where(inArray(versions.directoryId, directoryIds));
+            for (const directoryId of directoryIds.reverse()) {
+                await tx.delete(directory).where(eq(directory.id, directoryId));
+            }
+        }
+
+        await deleteStorageFiles(fileIds);
+        return { deletedFiles: fileIds.length, deletedFolders: directoryIds.length };
+    });
+}
+
+module.exports = {
+    allFiles,
+    createFolder,
+    getItemsInDirectory,
+    getDirectoryParentId,
+    changeName,
+    getItemVersions,
+    moveItem,
+    deleteItem,
+};
