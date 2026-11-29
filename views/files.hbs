@@ -3,9 +3,9 @@
 
   <ul class="list-disc pl-6">
     {{#each files}}
-      <li>{{id}}</li>
+        <li>{{name}}.{{extension}}</li>
     {{else}}
-      <li class="text-gray-500">Aucun fichier pour le moment.</li>
+        <li class="text-gray-500">Aucun fichier pour le moment.</li>
     {{/each}}
   </ul>
 </main>
