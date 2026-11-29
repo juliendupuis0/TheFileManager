@@ -7,12 +7,17 @@ router.get("/files", async (req, res) => {
     res.render("files", { files });
 });
 
-
-router.get('/', (req, res) => {
-    const title = "Yep";
+router.get("/", async (req, res) => {
 
     res.render("index", {
-        title
+    });
+});
+
+router.get("/folder/:id", async (req, res) => {
+    const id = req.params.id;
+
+    res.render("index", {
+        id
     });
 });
 

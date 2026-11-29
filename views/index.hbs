@@ -1,3 +1,81 @@
-<div>
-    <p>{{title}}</p>
-</div>
+<main class="min-h-screen p-6">
+  <header class="mb-6">
+    <p class="text-xs font-semibold uppercase text-blue-700">Gestionnaire de fichiers</p>
+    <h1 class="text-2xl font-bold">
+      {{#if id}}Dossier {{id}}{{else}}Mes fichiers{{/if}}
+    </h1>
+  </header>
+
+  <div id="browser-layout" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <section id="folder-container" class="flex flex-col gap-6 rounded-xl border bg-slate-50 p-5 transition-colors data-[dragging=true]:border-blue-500 data-[dragging=true]:bg-blue-50" data-dragging="false">
+      <header class="space-y-2">
+        <h2 class="text-lg font-semibold">Contenu</h2>
+        <p class="text-sm text-slate-600">Déposez des fichiers ici pour les importer. Faites glisser un élément sur un dossier pour le déplacer, ou sur ... pour revenir au dossier parent.</p>
+      </header>
+
+      <div id="items-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul id="folders-list" class="contents list-none" aria-label="Dossiers">
+          <li id="back-folder" class="overflow-hidden rounded-xl border border-violet-200 bg-violet-50 data-[drop-target=true]:border-blue-500 data-[drop-target=true]:bg-blue-50" hidden data-drop-target="false">
+            <button id="back-button" class="min-h-16 w-full text-lg font-semibold tracking-widest text-violet-700 hover:bg-violet-100" type="button" aria-label="Revenir au dossier parent">...</button>
+          </li>
+        </ul>
+        <ul id="files-list" class="contents list-none" aria-label="Fichiers"></ul>
+      </div>
+
+      <p id="upload-status" class="min-h-5 text-sm text-slate-600" role="status" aria-live="polite"></p>
+    </section>
+
+    <aside id="version-viewer" class="rounded-xl border bg-white p-5">
+      <p class="text-xs font-semibold uppercase text-blue-700">Propriétés</p>
+      <h2 id="version-item-name" class="mt-1 truncate text-lg font-semibold">Sélectionnez un élément</h2>
+
+      <section class="mt-6 rounded-xl border border-dashed p-4 text-sm text-slate-500">
+        <p id="version-item-type" class="font-medium text-slate-700"></p>
+        <h3 class="mt-3 font-medium text-slate-700">Historique des versions</h3>
+        <p id="version-state" class="mt-1" aria-live="polite">Sélectionnez un dossier ou un fichier pour afficher ses propriétés.</p>
+        <ol id="versions-list" class="mt-3 space-y-2"></ol>
+      </section>
+    </aside>
+  </div>
+
+  <div id="item-context-menu" class="fixed z-50 min-w-40 rounded-xl border bg-white p-1.5 shadow-lg" hidden role="menu">
+    <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100" type="button" role="menuitem" data-context-action="create-folder" hidden>
+      <i class="ph ph-folder-plus" aria-hidden="true"></i><span>Nouveau dossier</span>
+    </button>
+    <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100" type="button" role="menuitem" data-context-action="rename">
+      <i class="ph ph-pencil-simple" aria-hidden="true"></i><span>Renommer</span>
+    </button>
+    <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100" type="button" role="menuitem" data-context-action="download" hidden>
+      <i class="ph ph-download-simple" aria-hidden="true"></i><span>Télécharger</span>
+    </button>
+    <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50" type="button" role="menuitem" data-context-action="delete">
+      <i class="ph ph-trash" aria-hidden="true"></i><span>Supprimer</span>
+    </button>
+  </div>
+
+  <dialog id="create-folder-dialog" class="fixed left-1/2 top-1/2 m-0 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-white p-5 shadow-xl backdrop:bg-slate-900/30" aria-labelledby="create-folder-title">
+    <form id="create-folder-form" class="grid gap-4">
+      <h2 id="create-folder-title" class="text-lg font-semibold">Créer un dossier</h2>
+      <label class="text-sm font-medium" for="create-folder-name">Nom du dossier</label>
+      <input class="w-full rounded-lg border px-3 py-2" id="create-folder-name" name="name" type="text" maxlength="255" required autocomplete="off">
+      <p id="create-folder-error" class="text-sm text-red-700" role="alert"></p>
+      <footer class="flex justify-end gap-2">
+        <button class="rounded-lg px-3 py-2 text-sm hover:bg-slate-100" type="button" data-create-folder-cancel>Annuler</button>
+        <button class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700" type="submit">Créer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-confirmation-dialog" class="fixed left-1/2 top-1/2 m-0 w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-white p-5 shadow-xl backdrop:bg-slate-900/30" aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-message">
+    <section class="grid gap-4">
+      <h2 id="delete-confirmation-title" class="text-lg font-semibold"></h2>
+      <p id="delete-confirmation-message" class="text-sm leading-6 text-slate-600"></p>
+      <footer class="flex justify-end gap-2">
+        <button class="rounded-lg px-3 py-2 text-sm hover:bg-slate-100" type="button" data-delete-cancel>Annuler</button>
+        <button class="rounded-lg bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700" id="delete-confirmation-button" type="button">Supprimer</button>
+      </footer>
+    </section>
+  </dialog>
+</main>
+
+<script type="module" src="/js/file-manager-page.js"></script>
