@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d95532ee-bb53-4d52-bb2c-67178d149ced",
+  "id": "d6e9f258-df38-4087-b95e-8e28bebeef83",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "directory": {
@@ -116,7 +116,7 @@
           "name": "date",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "parentId": {

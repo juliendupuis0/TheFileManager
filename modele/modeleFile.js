@@ -3,13 +3,14 @@ const db = require('@/database/db.js');
 const {
     file,
     directory,
+    collection,
     fileCollections,
     directoryCollections,
     versions,
 } = require('@/database/schema.js');
 
 async function allFiles() {
-    return db.select({ id: file.id }).from(file);
+    return db.select().from(file);
 }
 
 async function createFolder(name, parentId) {
@@ -214,6 +215,33 @@ async function deleteItem(id, type, deleteStorageFiles) {
     });
 }
 
+async function directoryFiles(dir) {
+    return db.select().from(file).innerJoin(directory, eq(file.parentId, directory.id)).where(eq(file.parentId, dir));
+}
+
+async function collectionFile(col) {
+    return db.select().from(file).innerJoin(fileCollections, eq(file.id, fileCollections.fileId)).innerJoin(collection, eq(fileCollections.collectionId,
+        collection.id)).where(eq(collection.id, col));
+}
+
+async function newFile(name, extension, route) {
+    return db.insert(file).values({ name, extension, parentId: route });
+}
+
+async function changeExtention(id, newExtention) {
+    return db.update(file).set({ extension: newExtention }).where(eq(file.id, id));
+}
+
+async function changeRoute(id, newRoute) {
+    return db.update(file).set({ parentId: newRoute }).where(eq(file.id, id));
+}
+
+async function deleteFile(id) {
+    await db.delete(fileCollections).where(eq(fileCollections.fileId, id));
+    await db.delete(versions).where(eq(versions.fileId, id));
+    return db.delete(file).where(eq(file.id, id));
+}
+
 module.exports = {
     allFiles,
     createFolder,
@@ -223,4 +251,10 @@ module.exports = {
     getItemVersions,
     moveItem,
     deleteItem,
+    directoryFiles,
+    collectionFile,
+    newFile,
+    changeExtention,
+    changeRoute,
+    deleteFile,
 };

@@ -16,7 +16,7 @@ CREATE TABLE `file` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`name` text NOT NULL,
 	`extension` text NOT NULL,
-	`date` integer,
+	`date` integer NOT NULL,
 	`parentId` integer,
 	FOREIGN KEY (`parentId`) REFERENCES `directory`(`id`) ON UPDATE no action ON DELETE no action
 );
