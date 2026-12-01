@@ -1,9 +1,8 @@
-// model/seed.js : remplit la base avec des données de test.
-// Lancer depuis la RACINE du projet : npm run seed
-// (si ton dossier s'appelle db/ au lieu de model/, le fichier marche tel quel)
+// database/seed.js : remplit la base avec des données de test.
+// Lancer depuis la RACINE du projet : npm run seed-db
 //
-// Tous les id sont en autoIncrement : on ne les écrit jamais à la main,
-// on les récupère avec .returning().
+// Les id sont en autoIncrement : on les récupère avec .returning(),
+// sauf pour les collections spéciales "Récents" et "Favoris" (ids fixes).
 //
 // ATTENTION : le script VIDE les tables avant de les remplir.
 // À utiliser uniquement sur ta base de développement.
@@ -17,6 +16,7 @@ const {
     fileCollections,
     directoryCollections,
 } = require("./schema");
+const { RECENTS_ID, FAVORIS_ID } = require("../config/collections");
 
 // Date il y a n jours (pour avoir des dates de versions différentes)
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
@@ -34,33 +34,35 @@ async function seed() {
     await db.delete(collection);
     await db.delete(directory);
 
-    // 2) Les 5 directories
-    const directories = idsByName(
+    // 2) Les 5 dossiers : 3 à la racine, 2 sous-dossiers.
+    //    2 dossiers épinglés : Documents et Projets.
+    const rootDirectories = idsByName(
         await db
             .insert(directory)
             .values([
-                { name: "Documents" },
+                { name: "Documents", pinned: true },
                 { name: "Images" },
                 { name: "Téléchargements" },
             ])
             .returning(),
     );
-    const directoriesenfant = idsByName(
+    const childDirectories = idsByName(
         await db
             .insert(directory)
             .values([
-                { name: "Projets", parentId: directories["Documents"]},
-                { name: "Archives", parentId: directories["Images"]},
+                { name: "Projets", parentId: rootDirectories["Documents"], pinned: true },
+                { name: "Archives", parentId: rootDirectories["Images"] },
             ])
             .returning(),
     );
+    const directories = { ...rootDirectories, ...childDirectories };
 
-    // 3) Les 5 collections : 2 spéciales (ids fixes 1 et 2) + 3 classiques (ids générés)
+    // 3) Les 5 collections : 2 spéciales (ids fixes 1 et 2) + 3 classiques (ids générés).
     //    Les ids 1 et 2 sont réservés à "Récents" et "Favoris" : le modèle
     //    refuse de les supprimer (voir PROTECTED_COLLECTION_IDS).
     await db.insert(collection).values([
-        { id: 1, name: "Récents" },
-        { id: 2, name: "Favoris" },
+        { id: RECENTS_ID, name: "Récents" },
+        { id: FAVORIS_ID, name: "Favoris" },
     ]);
     const collections = idsByName(
         await db
@@ -68,19 +70,20 @@ async function seed() {
             .values([{ name: "Travail" }, { name: "Perso" }, { name: "À archiver" }])
             .returning(),
     );
-    collections["Récents"] = 1;
-    collections["Favoris"] = 2;
 
-    // 4) Les 5 files
+    collections["Favoris"] = FAVORIS_ID;
+
+
+    // 4) Les 5 fichiers. 2 fichiers épinglés : rapport et photo-vacances.
     const files = idsByName(
         await db
             .insert(file)
             .values([
-                { name: "rapport", extension: "pdf", parentId: directories["Documents"] },
+                { name: "rapport", extension: "pdf", parentId: directories["Documents"], pinned: true },
                 { name: "budget", extension: "xlsx", parentId: directories["Documents"] },
-                { name: "photo-vacances", extension: "jpg", parentId: directories["Images"] },
-                { name: "notes", extension: "txt", parentId: directoriesenfant["Projets"] },
-                { name: "presentation", extension: "pptx", parentId: directoriesenfant["Projets"] },
+                { name: "photo-vacances", extension: "jpg", parentId: directories["Images"], pinned: true },
+                { name: "notes", extension: "txt", parentId: directories["Projets"] },
+                { name: "presentation", extension: "pptx", parentId: directories["Projets"] },
             ])
             .returning(),
     );
@@ -108,25 +111,23 @@ async function seed() {
         { type: "creation", directoryId: directories["Images"], date: daysAgo(12) },
     ]);
 
-    // 6) Les tables de liaison
+    // 6) Les tables de liaison.
     await db.insert(fileCollections).values([
         { fileId: files["rapport"], collectionId: collections["Travail"] },
         { fileId: files["budget"], collectionId: collections["Travail"] },
         { fileId: files["photo-vacances"], collectionId: collections["Perso"] },
         { fileId: files["photo-vacances"], collectionId: collections["Favoris"] },
-        { fileId: files["rapport"], collectionId: collections["Récents"] },
-        { fileId: files["presentation"], collectionId: collections["Récents"] },
+        { fileId: files["presentation"], collectionId: collections["Favoris"] },
         { fileId: files["notes"], collectionId: collections["À archiver"] },
     ]);
 
     await db.insert(directoryCollections).values([
-        { directoryId: directoriesenfant["Projets"], collectionId: collections["Travail"] },
+        { directoryId: directories["Projets"], collectionId: collections["Travail"] },
         { directoryId: directories["Images"], collectionId: collections["Favoris"] },
-        { directoryId: directories["Documents"], collectionId: collections["Récents"] },
-        { directoryId: directoriesenfant["Archives"], collectionId: collections["À archiver"] },
+        { directoryId: directories["Archives"], collectionId: collections["À archiver"] },
     ]);
 
-    console.log("Seed terminée : 5 directories, 5 files, 5 collections, 10 versions.");
+    console.log("Seed terminée : 5 dossiers, 5 fichiers, 5 collections, 10 versions, 4 éléments épinglés.");
 }
 
 seed().catch((error) => {

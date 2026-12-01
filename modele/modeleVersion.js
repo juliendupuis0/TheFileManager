@@ -1,4 +1,4 @@
-const { eq, and, gte } = require("drizzle-orm");
+const { eq, desc, and, gte } = require("drizzle-orm");
 const db = require("@/database/db.js");
 const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
 

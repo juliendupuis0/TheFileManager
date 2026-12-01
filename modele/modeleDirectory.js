@@ -1,6 +1,6 @@
-const { eq, and, gte } = require("drizzle-orm");
+const { eq } = require("drizzle-orm");
 const db = require("@/database/db.js");
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
+const { file, directory, directoryCollections, versions } = require("@/database/schema.js");
 
 //_________________________________________________accesseurs_______________________________________________________
 
@@ -13,17 +13,13 @@ async function directoryById(id) {
 }
 
 async function allDirectoryFiles(id) {
-    return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId })
-  .from(directory)
-  .innerJoin(file,eq(file.parentId,directory.id))
-  .where(eq(file.id,id));
+   return await db.select().from(file).where(eq(file.parentId,id));
 }
 
 async function allDirectoryDir(id) {
    return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId })
   .from(directory)
-  .innerJoin(directory,eq(directory.parentId,directory.id))
-  .where(eq(directory.id,id));
+  .where(eq(directory.parentId,id));
 }
 
 //_________________________________________________modifier_______________________________________________________

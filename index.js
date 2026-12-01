@@ -27,6 +27,7 @@ hbs.registerPartials(path.join(__dirname, "views", "partials"));
 
 //We can limit req sizes.
 //app.use(bodyParser.json({ limit: '10mb' }));
+app.use(express.json());
 app.use(bodyParser.json());
 app.use(fileUpload());
 app.use(authMiddleware);

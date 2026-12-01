@@ -1,6 +1,7 @@
 const { eq, and, gte } = require("drizzle-orm");
 const db = require("@/database/db.js");
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
+const { file, directory, collection, directoryCollections, fileCollections } = require("@/database/schema.js");
+const { RECENTS_ID, FAVORIS_ID } = require("@/config/collections.js");
 
 //_________________________________________________accesseurs_______________________________________________________
 
@@ -12,7 +13,7 @@ async function allCollections() {
    return await db.select({id : collection.id, name : collection.name }).from(collection);
 }
 
-async function allCollectionFiles(id) {
+async function collectionsOfFile(id) {
     return await db.select({id : collection.id, name : collection.name })
   .from(collection)
   .innerJoin(fileCollections,eq(collection.id,fileCollections.collectionId))
@@ -20,7 +21,7 @@ async function allCollectionFiles(id) {
   .where(eq(file.id,id));
 }
 
-async function allCollectionDir(id) {
+async function collectionsOfDirectory(id) {
    return await db.select({id : collection.id, name : collection.name })
   .from(collection)
   .innerJoin(directoryCollections,eq(collection.id,directoryCollections.collectionId))
@@ -31,10 +32,10 @@ async function allCollectionDir(id) {
 //_________________________________________________modifier_______________________________________________________
 
 async function updateCollectionName(id, newName) {
-   if (id==1) {
+   if (id==RECENTS_ID) {
       throw new Error("recent ne peut pas etre modifier");
    }
-   else if (id==2) {
+   else if (id==FAVORIS_ID) {
       throw new Error("favori ne peut pas etre modifier");
    }
    return await db.update(collection).set({name: newName}).where(eq(collection.id,id)).returning();
@@ -65,10 +66,10 @@ async function supprAllCollectionFromFile(id) {
 }
 
 async function deleteCollection(id) {
-   if (id==1) {
+   if (id==RECENTS_ID) {
       throw new Error("recent ne peut pas etre supprimer");
    }
-   else if (id==2) {
+   else if (id==FAVORIS_ID) {
       throw new Error("favori ne peut pas etre supprimer");
    }
    await supprAllCollectionFromFile(id);
@@ -87,19 +88,19 @@ async function supprCollectionToDirectory(iddirectory,idcollection) {
 //_________________________________________________recent_______________________________________________________
 
 async function changesRecent() {
-   await db.delete(fileCollections).where(eq(fileCollections.collectionId, 1));
-   await db.delete(directoryCollections).where(eq(directoryCollections.collectionId, 1));
+   await db.delete(fileCollections).where(eq(fileCollections.collectionId, RECENTS_ID));
+   await db.delete(directoryCollections).where(eq(directoryCollections.collectionId, RECENTS_ID));
 
    const dateMin= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
    const files = await db.select({ id: file.id }).from(file).where(gte(file.date, dateMin));
    const directories = await db.select({ id: directory.id }).from(directory).where(gte(directory.date, dateMin));
 
    for (const f of files) {
-      await db.insert(fileCollections).values({ fileId: f.id, collectionId: 1 });
+      await db.insert(fileCollections).values({ fileId: f.id, collectionId: RECENTS_ID });
    }
    for (const d of directories) {
-      await db.insert(directoryCollections).values({ directoryId: d.id, collectionId: 1 });
+      await db.insert(directoryCollections).values({ directoryId: d.id, collectionId: RECENTS_ID });
    }
 }
 
-module.exports = { allCollections, allCollectionFiles, allCollectionDir, updateCollectionName, setCollectionToFile, setCollectionToDirectory, setNewCollection, deleteCollection, supprCollectionToFile, supprCollectionToDirectory, collectionById, changesRecent};
+module.exports = { allCollections, collectionsOfFile, collectionsOfDirectory, updateCollectionName, setCollectionToFile, setCollectionToDirectory, setNewCollection, deleteCollection, supprCollectionToFile, supprCollectionToDirectory, collectionById, changesRecent};
