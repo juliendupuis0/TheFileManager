@@ -2,6 +2,8 @@ const { eq, and, gte } = require("drizzle-orm");
 const db = require("@/database/db.js");
 const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
 
+//_________________________________________________accesseurs_______________________________________________________
+
 async function collectionById(id) {
    return await db.select({id : collection.id, name : collection.name }).from(collection).where(eq(collection.id,id));
 }
@@ -26,6 +28,8 @@ async function allCollectionDir(id) {
   .where(eq(directory.id,id));
 }
 
+//_________________________________________________modifier_______________________________________________________
+
 async function updateCollectionName(id, newName) {
    if (id==1) {
       throw new Error("recent ne peut pas etre modifier");
@@ -35,6 +39,8 @@ async function updateCollectionName(id, newName) {
    }
    return await db.update(collection).set({name: newName}).where(eq(collection.id,id)).returning();
 }
+
+//_________________________________________________constructeur_______________________________________________________
 
 async function setCollectionToFile(idfile,idcollection) {
    return await db.insert(fileCollections).values({fileId: idfile,collectionId: idcollection}).returning();
@@ -47,6 +53,8 @@ async function setCollectionToDirectory(iddirectory,idcollection) {
 async function setNewCollection(name) {
    return await db.insert(collection).values({ name: name}).returning();
 }
+
+//_________________________________________________destructeurs_______________________________________________________
 
 async function supprAllCollectionFromDirectory(id) {
    return await db.delete(directoryCollections).where(eq(directoryCollections.collectionId,id));
@@ -75,6 +83,8 @@ async function supprCollectionToFile(idfile,idcollection) {
 async function supprCollectionToDirectory(iddirectory,idcollection) {
    return await db.delete(directoryCollections).where(and(eq(directoryCollections.collectionId,idcollection), eq(directoryCollections.directoryId,iddirectory)));
 }
+
+//_________________________________________________recent_______________________________________________________
 
 async function changesRecent() {
    await db.delete(fileCollections).where(eq(fileCollections.collectionId, 1));
