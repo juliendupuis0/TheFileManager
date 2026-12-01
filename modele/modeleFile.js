@@ -9,6 +9,8 @@ const {
     versions,
 } = require('@/database/schema.js');
 
+//_________________________________________________accesseurs_______________________________________________________
+
 async function allFiles() {
     return db.select().from(file);
 }
@@ -51,32 +53,6 @@ async function getDirectoryParentId(directoryId) {
     return currentDirectory?.parentId ?? null;
 }
 
-async function changeName(id, newName, type = 'file', extension) {
-    if (type === 'folder') {
-        return db
-            .update(directory)
-            .set({ name: newName })
-            .where(eq(directory.id, id))
-            .returning({ id: directory.id });
-    }
-
-    const values = { name: newName };
-    if (extension !== undefined) values.extension = extension;
-
-    return db.transaction(async (tx) => {
-        const updated = await tx
-            .update(file)
-            .set(values)
-            .where(eq(file.id, id))
-            .returning({ id: file.id });
-
-        if (updated.length > 0) {
-            await tx.insert(versions).values({ type: 'renommage', fileId: id });
-        }
-        return updated;
-    });
-}
-
 async function getItemVersions(id, type) {
     const itemIdColumn = type === 'folder' ? versions.directoryId : versions.fileId;
     return db
@@ -112,6 +88,66 @@ async function getFolderMoveError(tx, folderId, destinationId) {
 
     return null;
 }
+
+async function getFolderTreeIds(tx, rootId) {
+    const ids = [rootId];
+    for (let index = 0; index < ids.length; index += 1) {
+        const children = await tx
+            .select({ id: directory.id })
+            .from(directory)
+            .where(eq(directory.parentId, ids[index]));
+        ids.push(...children.map((child) => child.id));
+    }
+    return ids;
+}
+
+async function directoryFiles(dir) {
+    return db.select().from(file).innerJoin(directory, eq(file.parentId, directory.id)).where(eq(file.parentId, dir));
+}
+
+async function collectionFile(col) {
+    return db.select().from(file).innerJoin(fileCollections, eq(file.id, fileCollections.fileId)).innerJoin(collection, eq(fileCollections.collectionId,
+        collection.id)).where(eq(collection.id, col));
+}
+
+
+//_________________________________________________modificateurs_______________________________________________________
+
+async function changeName(id, newName, type = 'file', extension) {
+    if (type === 'folder') {
+        return db
+            .update(directory)
+            .set({ name: newName })
+            .where(eq(directory.id, id))
+            .returning({ id: directory.id });
+    }
+
+    const values = { name: newName };
+    if (extension !== undefined) values.extension = extension;
+
+    return db.transaction(async (tx) => {
+        const updated = await tx
+            .update(file)
+            .set(values)
+            .where(eq(file.id, id))
+            .returning({ id: file.id });
+
+        if (updated.length > 0) {
+            await tx.insert(versions).values({ type: 'renommage', fileId: id });
+        }
+        return updated;
+    });
+}
+
+async function changeExtention(id, newExtention) {
+    return db.update(file).set({ extension: newExtention }).where(eq(file.id, id));
+}
+
+async function changeRoute(id, newRoute) {
+    return db.update(file).set({ parentId: newRoute }).where(eq(file.id, id));
+}
+
+//_________________________________________________deplacement_______________________________________________________
 
 async function moveItem(id, type, parentId) {
     return db.transaction(async (tx) => {
@@ -151,17 +187,7 @@ async function moveItem(id, type, parentId) {
     });
 }
 
-async function getFolderTreeIds(tx, rootId) {
-    const ids = [rootId];
-    for (let index = 0; index < ids.length; index += 1) {
-        const children = await tx
-            .select({ id: directory.id })
-            .from(directory)
-            .where(eq(directory.parentId, ids[index]));
-        ids.push(...children.map((child) => child.id));
-    }
-    return ids;
-}
+//_________________________________________________destructeurs_______________________________________________________
 
 async function deleteItem(id, type, deleteStorageFiles) {
     if (type !== 'file' && type !== 'folder') {
@@ -215,32 +241,19 @@ async function deleteItem(id, type, deleteStorageFiles) {
     });
 }
 
-async function directoryFiles(dir) {
-    return db.select().from(file).innerJoin(directory, eq(file.parentId, directory.id)).where(eq(file.parentId, dir));
-}
-
-async function collectionFile(col) {
-    return db.select().from(file).innerJoin(fileCollections, eq(file.id, fileCollections.fileId)).innerJoin(collection, eq(fileCollections.collectionId,
-        collection.id)).where(eq(collection.id, col));
-}
-
-async function newFile(name, extension, route) {
-    return db.insert(file).values({ name, extension, parentId: route });
-}
-
-async function changeExtention(id, newExtention) {
-    return db.update(file).set({ extension: newExtention }).where(eq(file.id, id));
-}
-
-async function changeRoute(id, newRoute) {
-    return db.update(file).set({ parentId: newRoute }).where(eq(file.id, id));
-}
-
 async function deleteFile(id) {
     await db.delete(fileCollections).where(eq(fileCollections.fileId, id));
     await db.delete(versions).where(eq(versions.fileId, id));
     return db.delete(file).where(eq(file.id, id));
 }
+
+
+//_________________________________________________constructeurs_______________________________________________________
+
+async function newFile(name, extension, route) {
+    return db.insert(file).values({ name, extension, parentId: route });
+}
+
 
 module.exports = {
     allFiles,
