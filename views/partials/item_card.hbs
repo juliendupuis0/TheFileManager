@@ -1,0 +1,16 @@
+{{!-- Carte d'un fichier ou d'un dossier.
+     Attendu : id, type, isFolder, displayName, href, meta (optionnel), pinned, removable --}}
+<li class="flex items-center gap-3 rounded-xl border bg-white p-3 hover:border-blue-300">
+  <i class="ph {{#if isFolder}}ph-folder text-violet-600{{else}}ph-file text-slate-500{{/if}} text-2xl" aria-hidden="true"></i>
+  <div class="min-w-0 flex-1">
+    <a href="{{href}}" class="block truncate font-medium hover:underline">{{displayName}}</a>
+    {{#if meta}}<p class="truncate text-xs text-slate-500">{{meta}}</p>{{/if}}
+  </div>
+  {{#if pinned}}<i class="ph ph-push-pin text-blue-600" aria-label="Épinglé" title="Épinglé"></i>{{/if}}
+  {{#if removable}}
+    <button type="button" data-action="remove-item" data-item-id="{{id}}" data-item-type="{{type}}"
+      class="rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Retirer {{displayName}} de la collection">
+      Retirer
+    </button>
+  {{/if}}
+</li>

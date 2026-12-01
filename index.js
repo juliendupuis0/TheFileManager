@@ -47,6 +47,7 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
+	console.error(`Erreur sur ${req.method} ${req.originalUrl} :`, err);
 	res.status(500).json({
 		message: "Erreur interne du serveur."
 	});

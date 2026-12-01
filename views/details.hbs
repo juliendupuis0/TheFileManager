@@ -71,7 +71,7 @@
       <ul class="mt-3 space-y-2">
         {{#each collections}}
           <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
-            <span class="truncate">{{name}}</span>
+            <a href="/collections/{{id}}" class="truncate hover:underline">{{name}}</a>
             <button type="button" data-action="remove-collection" data-collection-id="{{id}}"
               class="rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Retirer de {{name}}">
               Retirer

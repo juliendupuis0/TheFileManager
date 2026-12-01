@@ -1,0 +1,50 @@
+<main id="collections-page" class="mx-auto max-w-4xl p-6">
+  <header class="mb-6">
+    <p class="text-xs font-semibold uppercase text-blue-700">Gestionnaire de fichiers</p>
+    <h1 class="text-2xl font-bold">Collections</h1>
+  </header>
+
+  <form id="create-collection-form" class="flex gap-2">
+    <label class="sr-only" for="create-collection-name">Nom de la nouvelle collection</label>
+    <input id="create-collection-name" name="name" type="text" maxlength="50" required autocomplete="off"
+      placeholder="Nom de la nouvelle collection" class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
+    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+      <i class="ph ph-plus" aria-hidden="true"></i>Créer
+    </button>
+  </form>
+
+  <p id="collections-status" class="mt-3 min-h-5 text-sm text-slate-600" role="status" aria-live="polite"></p>
+
+  <ul class="mt-2 grid gap-3 sm:grid-cols-2">
+    {{#each collections}}
+      <li class="rounded-xl border bg-white p-4" data-collection-id="{{id}}">
+        <div data-view class="flex items-center gap-3">
+          <i class="ph {{#if isRecents}}ph-clock-counter-clockwise text-blue-600{{else if isFavoris}}ph-star text-amber-500{{else}}ph-stack text-slate-500{{/if}} text-2xl" aria-hidden="true"></i>
+          <div class="min-w-0 flex-1">
+            <a href="/collections/{{id}}" class="block truncate font-medium hover:underline">{{name}}</a>
+            <p class="text-xs text-slate-500">{{count}} élément(s){{#if isRecents}} · 7 derniers jours{{/if}}</p>
+          </div>
+          {{#unless isProtected}}
+            <button type="button" data-action="start-rename" class="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" aria-label="Renommer {{name}}" title="Renommer">
+              <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+            </button>
+            <button type="button" data-action="delete" data-name="{{name}}" class="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label="Supprimer {{name}}" title="Supprimer">
+              <i class="ph ph-trash" aria-hidden="true"></i>
+            </button>
+          {{/unless}}
+        </div>
+
+        {{#unless isProtected}}
+          <form data-rename-form class="flex gap-2" hidden>
+            <label class="sr-only" for="rename-{{id}}">Nouveau nom</label>
+            <input id="rename-{{id}}" name="name" type="text" maxlength="50" required value="{{name}}" class="min-w-0 flex-1 rounded-lg border px-3 py-1.5 text-sm">
+            <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700">Enregistrer</button>
+            <button type="button" data-action="cancel-rename" class="rounded-lg px-3 py-1.5 text-sm hover:bg-slate-100">Annuler</button>
+          </form>
+        {{/unless}}
+      </li>
+    {{/each}}
+  </ul>
+</main>
+
+<script type="module" src="/js/collections-page.js"></script>
