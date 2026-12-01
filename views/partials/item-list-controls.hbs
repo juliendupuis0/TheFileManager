@@ -1,0 +1,32 @@
+<form method="get" action="{{browserUrl}}">
+  {{#if isDashboard}}
+    <fieldset>
+      <legend>Collections affichées sur l’accueil</legend>
+      <input type="hidden" name="collectionSelectionSubmitted" value="1">
+      {{#each collections}}
+        <label>
+          <input type="checkbox" name="collectionIds" value="{{id}}" {{#if selected}}checked{{/if}}>
+          {{name}} ({{itemCount}})
+        </label>
+      {{else}}
+        <p>Aucune collection disponible.</p>
+      {{/each}}
+    </fieldset>
+  {{/if}}
+
+  <label for="item-sort">Trier par</label>
+  <select id="item-sort" name="sort">
+    {{#each sortOptions}}
+      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+    {{/each}}
+  </select>
+
+  <label for="item-filter">Afficher</label>
+  <select id="item-filter" name="filter">
+    {{#each filterOptions}}
+      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+    {{/each}}
+  </select>
+
+  <button type="submit">Appliquer</button>
+</form>

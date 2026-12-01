@@ -1,0 +1,47 @@
+<aside aria-labelledby="properties-heading">
+  <h2 id="properties-heading">Collections de l’élément</h2>
+  {{#if selectedItem}}
+    <h3>{{selectedItem.displayName}}</h3>
+    <p>Type : {{selectedItem.type}}</p>
+
+    <section>
+      <h4>Collections</h4>
+      <ul>
+        {{#each selectedItem.collections}}
+          <li>
+            <a href="/collection/{{id}}">{{name}}</a>
+            <form method="post" action="/items/collections">
+              <input type="hidden" name="operation" value="remove">
+              <input type="hidden" name="id" value="{{../selectedItem.id}}">
+              <input type="hidden" name="type" value="{{../selectedItem.type}}">
+              <input type="hidden" name="collectionId" value="{{id}}">
+              <input type="hidden" name="returnTo" value="{{../returnTo}}">
+              <button type="submit">Retirer</button>
+            </form>
+          </li>
+        {{else}}
+          <li>Aucune collection associée.</li>
+        {{/each}}
+      </ul>
+
+      {{#if selectedItem.availableCollections.length}}
+        <form method="post" action="/items/collections">
+          <input type="hidden" name="operation" value="add">
+          <input type="hidden" name="id" value="{{selectedItem.id}}">
+          <input type="hidden" name="type" value="{{selectedItem.type}}">
+          <input type="hidden" name="returnTo" value="{{returnTo}}">
+          <label for="item-collection">Ajouter à une collection</label>
+          <select id="item-collection" name="collectionId" required>
+            {{#each selectedItem.availableCollections}}
+              <option value="{{id}}">{{name}}</option>
+            {{/each}}
+          </select>
+          <button type="submit">Ajouter</button>
+        </form>
+      {{/if}}
+    </section>
+
+  {{else}}
+    <p>Sélectionnez un élément pour afficher ou modifier ses collections.</p>
+  {{/if}}
+</aside>

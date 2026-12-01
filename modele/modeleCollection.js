@@ -1,6 +1,6 @@
-const { eq, and, gte } = require("drizzle-orm");
+const { eq, and, gte, asc, count, inArray } = require("drizzle-orm");
 const db = require("@/database/db.js");
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
+const { file, directory, collection, directoryCollections, fileCollections } = require("@/database/schema.js");
 
 //_________________________________________________accesseurs_______________________________________________________
 
@@ -10,6 +10,120 @@ async function collectionById(id) {
 
 async function allCollections() {
    return await db.select({id : collection.id, name : collection.name }).from(collection);
+}
+
+async function allCollectionsWithCounts() {
+   const [collections, fileCounts, directoryCounts] = await Promise.all([
+      db.select({ id: collection.id, name: collection.name }).from(collection).orderBy(asc(collection.name)),
+      db.select({ collectionId: fileCollections.collectionId, count: count() })
+         .from(fileCollections)
+         .groupBy(fileCollections.collectionId),
+      db.select({ collectionId: directoryCollections.collectionId, count: count() })
+         .from(directoryCollections)
+         .groupBy(directoryCollections.collectionId),
+   ]);
+   const countsByCollection = new Map();
+
+   for (const item of [...fileCounts, ...directoryCounts]) {
+      countsByCollection.set(
+         item.collectionId,
+         (countsByCollection.get(item.collectionId) || 0) + item.count,
+      );
+   }
+
+   return collections.map((item) => ({
+      ...item,
+      itemCount: countsByCollection.get(item.id) || 0,
+   }));
+}
+
+async function getDashboardItems(collectionIds) {
+   if (collectionIds.length === 0) return [];
+
+   const [files, directories] = await Promise.all([
+      db.select({
+         id: file.id,
+         name: file.name,
+         extension: file.extension,
+         parentId: file.parentId,
+         date: file.date,
+         collectionId: fileCollections.collectionId,
+      })
+         .from(fileCollections)
+         .innerJoin(file, eq(file.id, fileCollections.fileId))
+         .where(inArray(fileCollections.collectionId, collectionIds)),
+      db.select({
+         id: directory.id,
+         name: directory.name,
+         parentId: directory.parentId,
+         date: directory.date,
+         collectionId: directoryCollections.collectionId,
+      })
+         .from(directoryCollections)
+         .innerJoin(directory, eq(directory.id, directoryCollections.directoryId))
+         .where(inArray(directoryCollections.collectionId, collectionIds)),
+   ]);
+
+   const itemsByKey = new Map();
+   for (const [type, records] of [['file', files], ['folder', directories]]) {
+      for (const record of records) {
+         const key = `${type}:${record.id}`;
+         if (!itemsByKey.has(key)) {
+            itemsByKey.set(key, {
+               ...record,
+               type,
+               collectionIds: [],
+            });
+         }
+         itemsByKey.get(key).collectionIds.push(record.collectionId);
+      }
+   }
+
+   return Array.from(itemsByKey.values());
+}
+
+async function getCollectionItems(id) {
+   const [files, directories] = await Promise.all([
+      db.select({
+         id: file.id,
+         name: file.name,
+         extension: file.extension,
+         parentId: file.parentId,
+         date: file.date,
+      })
+         .from(file)
+         .innerJoin(fileCollections, eq(file.id, fileCollections.fileId))
+         .where(eq(fileCollections.collectionId, id))
+         .orderBy(asc(file.name)),
+      db.select({
+         id: directory.id,
+         name: directory.name,
+         parentId: directory.parentId,
+         date: directory.date,
+      })
+         .from(directory)
+         .innerJoin(directoryCollections, eq(directory.id, directoryCollections.directoryId))
+         .where(eq(directoryCollections.collectionId, id))
+         .orderBy(asc(directory.name)),
+   ]);
+
+   return { files, directories };
+}
+
+async function getFileCollections(id) {
+   return db.select({ id: collection.id, name: collection.name })
+      .from(fileCollections)
+      .innerJoin(collection, eq(fileCollections.collectionId, collection.id))
+      .where(eq(fileCollections.fileId, id))
+      .orderBy(asc(collection.name));
+}
+
+async function getDirectoryCollections(id) {
+   return db.select({ id: collection.id, name: collection.name })
+      .from(directoryCollections)
+      .innerJoin(collection, eq(directoryCollections.collectionId, collection.id))
+      .where(eq(directoryCollections.directoryId, id))
+      .orderBy(asc(collection.name));
 }
 
 async function allCollectionFiles(id) {
@@ -43,11 +157,17 @@ async function updateCollectionName(id, newName) {
 //_________________________________________________constructeur_______________________________________________________
 
 async function setCollectionToFile(idfile,idcollection) {
-   return await db.insert(fileCollections).values({fileId: idfile,collectionId: idcollection}).returning();
+   return db.insert(fileCollections)
+      .values({fileId: idfile,collectionId: idcollection})
+      .onConflictDoNothing()
+      .returning();
 }
 
 async function setCollectionToDirectory(iddirectory,idcollection) {
-   return await db.insert(directoryCollections).values({directoryId: iddirectory,collectionId: idcollection}).returning();
+   return db.insert(directoryCollections)
+      .values({directoryId: iddirectory,collectionId: idcollection})
+      .onConflictDoNothing()
+      .returning();
 }
 
 async function setNewCollection(name) {
@@ -102,4 +222,22 @@ async function changesRecent() {
    }
 }
 
-module.exports = { allCollections, allCollectionFiles, allCollectionDir, updateCollectionName, setCollectionToFile, setCollectionToDirectory, setNewCollection, deleteCollection, supprCollectionToFile, supprCollectionToDirectory, collectionById, changesRecent};
+module.exports = {
+   allCollections,
+   allCollectionsWithCounts,
+   getDashboardItems,
+   allCollectionFiles,
+   allCollectionDir,
+   getCollectionItems,
+   getFileCollections,
+   getDirectoryCollections,
+   updateCollectionName,
+   setCollectionToFile,
+   setCollectionToDirectory,
+   setNewCollection,
+   deleteCollection,
+   supprCollectionToFile,
+   supprCollectionToDirectory,
+   collectionById,
+   changesRecent,
+};

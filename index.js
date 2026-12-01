@@ -4,7 +4,6 @@ require("module-alias/register");
 
 const express = require("express");
 const hbs = require("hbs");
-const bodyParser = require('body-parser');
 const fileUpload = require('express-fileupload');
 const authMiddleware = require('@/middleware/auth');
 
@@ -18,16 +17,13 @@ initializeStorage().catch(error => {
 
 const app = express();
 
-//Allow the hbs files to access the public folder.
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "views"));
 hbs.registerPartials(path.join(__dirname, "views", "partials"));
 
-//We can limit req sizes.
-//app.use(bodyParser.json({ limit: '10mb' }));
-app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: false }));
 app.use(fileUpload());
 app.use(authMiddleware);
 
@@ -46,9 +42,9 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
-	res.status(500).json({
-		message: "Erreur interne du serveur."
-	});
+	console.error('Unhandled request error:', err);
+	if (res.headersSent) return next(err);
+	res.status(500).render('error', { message: 'Erreur interne du serveur.' });
 });
 
 //|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|

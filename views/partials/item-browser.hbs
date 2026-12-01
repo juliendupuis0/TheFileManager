@@ -1,0 +1,52 @@
+{{> item_list_controls}}
+
+<section aria-labelledby="contents-heading">
+  <h2 id="contents-heading">Contenu</h2>
+  {{#if parentUrl}}
+    <p><a href="{{parentUrl}}">Ouvrir le dossier parent</a></p>
+  {{/if}}
+
+  {{#if canCreateFolder}}
+    <form method="post" action="/items/folder">
+      <label for="new-folder-name">Nouveau dossier</label>
+      <input id="new-folder-name" name="name" type="text" maxlength="255" required>
+      <input type="hidden" name="parentId" value="{{currentDirectoryId}}">
+      <input type="hidden" name="returnTo" value="{{returnTo}}">
+      <button type="submit">Créer le dossier</button>
+    </form>
+  {{/if}}
+
+  <form method="post" action="/storage/upload" enctype="multipart/form-data">
+    <label for="upload-files">Importer un fichier</label>
+    <input id="upload-files" name="files" type="file" required>
+    <input type="hidden" name="directoryId" value="{{currentDirectoryId}}">
+    <input type="hidden" name="returnTo" value="{{returnTo}}">
+    <button type="submit">Importer</button>
+  </form>
+
+  {{#if notice}}<p role="status">{{notice}}</p>{{/if}}
+  {{#if errorMessage}}<p role="alert">{{errorMessage}}</p>{{/if}}
+
+  <ul aria-label="Fichiers et dossiers">
+    {{#each items}}
+      <li>
+        <h3>{{displayName}}</h3>
+        <p>{{#if isFolder}}Dossier{{else}}Fichier{{/if}}</p>
+        {{#if isFolder}}
+          <a href="{{openUrl}}">Ouvrir le dossier</a>
+        {{else}}
+          <a href="{{downloadUrl}}">Télécharger</a>
+        {{/if}}
+        <a href="{{itemUrl}}">Collections</a>
+        <form method="get" action="{{versionsPath}}">
+          <input type="hidden" name="returnTo" value="{{../returnTo}}">
+          <button type="submit">Voir les versions</button>
+        </form>
+      </li>
+    {{else}}
+      <li>Aucun élément à afficher.</li>
+    {{/each}}
+  </ul>
+</section>
+
+{{> item_properties}}

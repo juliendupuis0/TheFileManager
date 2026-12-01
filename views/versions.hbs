@@ -1,0 +1,22 @@
+<main>
+  <header>
+    <p>Gestionnaire de fichiers</p>
+    <h1>Versions de {{item.displayName}}</h1>
+    <p>Type : {{item.type}}</p>
+    <p><a href="{{returnTo}}">Retour aux éléments</a></p>
+  </header>
+
+  <section aria-labelledby="versions-heading">
+    <h2 id="versions-heading">Historique des versions</h2>
+    <ol>
+      {{#each versions}}
+        <li>
+          <p>{{type}}</p>
+          <time datetime="{{dateIso}}">{{dateLabel}}</time>
+        </li>
+      {{else}}
+        <li>Aucune version enregistrée.</li>
+      {{/each}}
+    </ol>
+  </section>
+</main>

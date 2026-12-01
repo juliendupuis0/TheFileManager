@@ -7,10 +7,17 @@ const { s3 } = require('@/config/s3');
 const db = require('@/database/db.js');
 const { file } = require('@/database/schema.js');
 
+function isMissingStorageObject(error) {
+    return ['NoSuchKey', 'NotFound'].includes(error.name)
+        || error.$metadata?.httpStatusCode === 404
+        || error.statusCode === 404
+        || error.$response?.statusCode === 404;
+}
+
 router.get('/storage/download', async (req, res) => {
     const id = Number(req.query?.id);
     if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({ message: 'Identifiant de fichier invalide.', data: null });
+        return res.status(400).render('error', { message: 'Identifiant de fichier invalide.' });
     }
 
     try {
@@ -20,7 +27,7 @@ router.get('/storage/download', async (req, res) => {
             .where(eq(file.id, id))
             .limit(1);
         if (!fileRecord) {
-            return res.status(404).json({ message: 'Fichier introuvable.', data: null });
+            return res.status(404).render('error', { message: 'Fichier introuvable.' });
         }
 
         const object = await s3.send(new GetObjectCommand({
@@ -46,17 +53,17 @@ router.get('/storage/download', async (req, res) => {
                 res.destroy(error);
             } else {
                 res.removeHeader('Content-Disposition');
-                res.status(500).json({ message: 'Impossible de télécharger le fichier.', data: null });
+                res.status(500).render('error', { message: 'Impossible de télécharger le fichier.' });
             }
         });
         object.Body.pipe(res);
     } catch (error) {
-        if (error.name === 'NoSuchKey' || error.name === 'NotFound' || error.$metadata?.httpStatusCode === 404) {
-            return res.status(404).json({ message: 'Fichier absent du stockage.', data: null });
+        if (isMissingStorageObject(error)) {
+            return res.status(404).render('error', { message: 'Ce fichier est référencé dans la base de données, mais il est absent du stockage.' });
         }
 
         console.error('Failed to download file:', error);
-        return res.status(500).json({ message: 'Impossible de télécharger le fichier.', data: null });
+        return res.status(500).render('error', { message: 'Impossible de télécharger le fichier.' });
     }
 });
 

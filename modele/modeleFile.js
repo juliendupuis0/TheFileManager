@@ -15,6 +15,14 @@ async function allFiles() {
     return db.select().from(file);
 }
 
+async function getAllItems() {
+    const [files, directories] = await Promise.all([
+        db.select().from(file),
+        db.select().from(directory),
+    ]);
+    return { files, directories };
+}
+
 async function createFolder(name, parentId) {
     return db.transaction(async (tx) => {
         const [createdFolder] = await tx
@@ -39,8 +47,10 @@ async function getItemsInDirectory(directoryId) {
         ? isNull(directory.parentId)
         : eq(directory.parentId, Number(directoryId));
 
-    const files = await db.select().from(file).where(fileParent);
-    const directories = await db.select().from(directory).where(directoryParent);
+    const [files, directories] = await Promise.all([
+        db.select().from(file).where(fileParent),
+        db.select().from(directory).where(directoryParent),
+    ]);
     return { files, directories };
 }
 
@@ -257,6 +267,7 @@ async function newFile(name, extension, route, execute = db) {
 
 module.exports = {
     allFiles,
+    getAllItems,
     createFolder,
     getItemsInDirectory,
     getDirectoryParentId,
