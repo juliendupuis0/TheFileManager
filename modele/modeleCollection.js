@@ -44,11 +44,12 @@ async function updateCollectionName(id, newName) {
 //_________________________________________________constructeur_______________________________________________________
 
 async function setCollectionToFile(idfile,idcollection) {
-   return await db.insert(fileCollections).values({fileId: idfile,collectionId: idcollection}).returning();
+   // onConflictDoNothing : ajouter deux fois le même élément ne provoque pas d'erreur.
+   return await db.insert(fileCollections).values({fileId: idfile,collectionId: idcollection}).onConflictDoNothing().returning();
 }
 
 async function setCollectionToDirectory(iddirectory,idcollection) {
-   return await db.insert(directoryCollections).values({directoryId: iddirectory,collectionId: idcollection}).returning();
+   return await db.insert(directoryCollections).values({directoryId: iddirectory,collectionId: idcollection}).onConflictDoNothing().returning();
 }
 
 async function setNewCollection(name) {

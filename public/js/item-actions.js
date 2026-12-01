@@ -11,6 +11,7 @@ export function initializeItemActions({
     filesList,
     versionItemName,
     versionItemType,
+    versionDetailsLink,
     versionState,
     versionsList,
     contextMenu,
@@ -54,6 +55,8 @@ export function initializeItemActions({
         });
         versionItemName.textContent = button.dataset.itemName;
         versionItemType.textContent = button.dataset.itemType === 'folder' ? 'Dossier' : 'Fichier';
+        versionDetailsLink.href = `/details/${encodeURIComponent(button.dataset.itemType)}/${encodeURIComponent(button.dataset.itemId)}`;
+        versionDetailsLink.hidden = false;
         versionState.textContent = 'Chargement des versions…';
         versionsList.replaceChildren();
 
@@ -119,6 +122,7 @@ export function initializeItemActions({
         });
         versionItemName.textContent = 'Sélectionnez un élément';
         versionItemType.textContent = '';
+        versionDetailsLink.hidden = true;
         versionState.textContent = 'Sélectionnez un dossier ou un fichier pour afficher ses propriétés.';
         versionsList.replaceChildren();
     }

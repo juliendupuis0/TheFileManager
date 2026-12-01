@@ -1,0 +1,115 @@
+<main id="details-page" class="mx-auto max-w-4xl p-6"
+  data-item-id="{{item.id}}" data-item-type="{{item.type}}" data-favoris-id="{{favorisId}}">
+
+  <a href="{{backUrl}}" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+    <i class="ph ph-arrow-left" aria-hidden="true"></i>
+    {{#if parent}}Retour à « {{parent.name}} »{{else}}Retour à l’accueil{{/if}}
+  </a>
+
+  <header class="mt-4 flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-xs font-semibold uppercase text-blue-700">{{#if isFolder}}Dossier{{else}}Fichier{{/if}}</p>
+      <h1 class="mt-1 flex items-center gap-2 break-all text-2xl font-bold">
+        <i class="ph {{#if isFolder}}ph-folder text-violet-600{{else}}ph-file text-slate-500{{/if}}" aria-hidden="true"></i>
+        {{item.displayName}}
+      </h1>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button type="button" data-action="toggle-favorite" data-active="{{#if isFavorite}}true{{else}}false{{/if}}"
+        aria-pressed="{{#if isFavorite}}true{{else}}false{{/if}}"
+        class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 data-[active=true]:border-amber-300 data-[active=true]:bg-amber-50 data-[active=true]:text-amber-800">
+        <i class="ph ph-star" aria-hidden="true"></i>
+        <span>{{#if isFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{/if}}</span>
+      </button>
+
+      <button type="button" data-action="toggle-pin" data-active="{{#if item.pinned}}true{{else}}false{{/if}}"
+        aria-pressed="{{#if item.pinned}}true{{else}}false{{/if}}"
+        {{#unless canPin}}disabled title="Déjà {{maxPinned}} éléments épinglés : désépinglez-en un d’abord."{{/unless}}
+        class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 data-[active=true]:border-blue-300 data-[active=true]:bg-blue-50 data-[active=true]:text-blue-800">
+        <i class="ph ph-push-pin" aria-hidden="true"></i>
+        <span>{{#if item.pinned}}Désépingler{{else}}Épingler{{/if}}</span>
+      </button>
+    </div>
+  </header>
+
+  <p id="details-status" class="mt-3 min-h-5 text-sm text-slate-600" role="status" aria-live="polite"></p>
+
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <section class="rounded-xl border bg-white p-5">
+      <h2 class="text-lg font-semibold">Informations</h2>
+      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-slate-500">Type</dt>
+        <dd>{{#if isFolder}}Dossier{{else}}Fichier{{#if item.extension}} .{{item.extension}}{{/if}}{{/if}}</dd>
+
+        <dt class="text-slate-500">Emplacement</dt>
+        <dd>{{#if parent}}<a class="text-blue-700 hover:underline" href="/folder/{{parent.id}}">{{parent.name}}</a>{{else}}Racine{{/if}}</dd>
+
+        <dt class="text-slate-500">Créé le</dt>
+        <dd>{{#if item.date}}{{item.date}}{{else}}Date inconnue{{/if}}</dd>
+
+        <dt class="text-slate-500">Épinglés</dt>
+        <dd>{{pinnedCount}} / {{maxPinned}}</dd>
+      </dl>
+
+      <div class="mt-4">
+        {{#if isFolder}}
+          <a href="/folder/{{item.id}}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+            <i class="ph ph-folder-open" aria-hidden="true"></i>Ouvrir le dossier
+          </a>
+        {{else}}
+          <a href="/storage/download?id={{item.id}}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+            <i class="ph ph-download-simple" aria-hidden="true"></i>Télécharger
+          </a>
+        {{/if}}
+      </div>
+    </section>
+
+    <section class="rounded-xl border bg-white p-5">
+      <h2 class="text-lg font-semibold">Collections</h2>
+
+      <ul class="mt-3 space-y-2">
+        {{#each collections}}
+          <li class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+            <span class="truncate">{{name}}</span>
+            <button type="button" data-action="remove-collection" data-collection-id="{{id}}"
+              class="rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Retirer de {{name}}">
+              Retirer
+            </button>
+          </li>
+        {{else}}
+          <li class="text-sm text-slate-500">Cet élément n’est dans aucune collection.</li>
+        {{/each}}
+      </ul>
+
+      {{#if availableCollections.length}}
+        <form id="add-collection-form" class="mt-4 flex gap-2">
+          <label class="sr-only" for="add-collection-select">Collection</label>
+          <select id="add-collection-select" name="collectionId" class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" required>
+            <option value="">Ajouter à une collection…</option>
+            {{#each availableCollections}}
+              <option value="{{id}}">{{name}}</option>
+            {{/each}}
+          </select>
+          <button type="submit" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">Ajouter</button>
+        </form>
+      {{/if}}
+    </section>
+
+    <section class="rounded-xl border bg-white p-5 md:col-span-2">
+      <h2 class="text-lg font-semibold">Historique des versions</h2>
+      <ol class="mt-3 space-y-2">
+        {{#each versions}}
+          <li class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+            <span class="block font-medium text-slate-800">{{label}}</span>
+            <span class="mt-1 block text-xs text-slate-500">{{date}}</span>
+          </li>
+        {{else}}
+          <li class="text-sm text-slate-500">Aucune version enregistrée.</li>
+        {{/each}}
+      </ol>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="/js/details-page.js"></script>

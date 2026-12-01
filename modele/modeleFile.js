@@ -1,4 +1,4 @@
-const { desc, eq, inArray, isNull } = require('drizzle-orm');
+const { count, desc, eq, inArray, isNull } = require('drizzle-orm');
 const db = require('@/database/db.js');
 const {
     file,
@@ -8,11 +8,24 @@ const {
     directoryCollections,
     versions,
 } = require('@/database/schema.js');
+const { MAX_PINNED } = require('@/config/collections.js');
 
 //_________________________________________________accesseurs_______________________________________________________
 
 async function allFiles() {
     return db.select().from(file);
+}
+
+async function fileById(id) {
+    const [found] = await db.select().from(file).where(eq(file.id, id)).limit(1);
+    return found ?? null;
+}
+
+// Nombre d'éléments épinglés, fichiers et dossiers confondus.
+async function countPinned(execute = db) {
+    const [{ files }] = await execute.select({ files: count() }).from(file).where(eq(file.pinned, true));
+    const [{ folders }] = await execute.select({ folders: count() }).from(directory).where(eq(directory.pinned, true));
+    return files + folders;
 }
 
 async function createFolder(name, parentId) {
@@ -187,6 +200,33 @@ async function moveItem(id, type, parentId) {
     });
 }
 
+//_________________________________________________epingles_______________________________________________________
+
+// Épingle ou désépingle un fichier ou un dossier, dans la limite de MAX_PINNED.
+async function setPinned(id, type, pinned) {
+    return db.transaction(async (tx) => {
+        const isFolder = type === 'folder';
+        const table = isFolder ? directory : file;
+        const idColumn = isFolder ? directory.id : file.id;
+        const pinnedColumn = isFolder ? directory.pinned : file.pinned;
+
+        const [item] = await tx
+            .select({ pinned: pinnedColumn })
+            .from(table)
+            .where(eq(idColumn, id))
+            .limit(1);
+        if (!item) return { reason: 'item-not-found' };
+        if (item.pinned === pinned) return { pinned };
+
+        if (pinned && await countPinned(tx) >= MAX_PINNED) {
+            return { reason: 'pin-limit' };
+        }
+
+        await tx.update(table).set({ pinned }).where(eq(idColumn, id));
+        return { pinned };
+    });
+}
+
 //_________________________________________________destructeurs_______________________________________________________
 
 async function deleteItem(id, type, deleteStorageFiles) {
@@ -257,6 +297,9 @@ async function newFile(name, extension, route, execute = db) {
 
 module.exports = {
     allFiles,
+    fileById,
+    countPinned,
+    setPinned,
     createFolder,
     getItemsInDirectory,
     getDirectoryParentId,

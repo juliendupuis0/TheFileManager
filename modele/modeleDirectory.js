@@ -9,7 +9,7 @@ async function allDirectories() {
 }
 
 async function directoryById(id) {
-   return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId }).from(directory).where(eq(directory.id,id)).limit(1);
+   return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId, date : directory.date, pinned : directory.pinned }).from(directory).where(eq(directory.id,id)).limit(1);
 }
 
 async function allDirectoryFiles(id) {
