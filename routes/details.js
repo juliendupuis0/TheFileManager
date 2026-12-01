@@ -9,6 +9,7 @@ const {
     collectionsOfFile,
     collectionsOfDirectory,
 } = require('@/modele/modeleCollection.js');
+const { formatDate } = require('@/helpers/formatDate.js');
 
 const VERSION_LABELS = {
     creation: 'Création',
@@ -16,13 +17,6 @@ const VERSION_LABELS = {
     renommage: 'Renommage',
     deplacement: 'Déplacement',
 };
-
-function formatDate(value) {
-    if (!value) return null;
-    const date = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
-}
 
 // Charge le fichier ou le dossier et le met au même format pour la vue.
 async function loadItem(id, type) {

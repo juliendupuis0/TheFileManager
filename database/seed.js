@@ -17,6 +17,28 @@ const {
     directoryCollections,
 } = require("./schema");
 const { RECENTS_ID, FAVORIS_ID } = require("../config/collections");
+const { s3, initializeStorage } = require("../config/s3");
+const {
+    ListObjectsV2Command,
+    DeleteObjectsCommand,
+    PutObjectCommand,
+} = require("@aws-sdk/client-s3");
+
+const bucket = process.env.S3_BUCKET;
+
+// Vide le bucket S3 : les fichiers sont stockés sous la clé = id du fichier,
+// les anciens objets ne correspondraient plus à rien après la seed.
+async function emptyBucket() {
+    let token;
+    do {
+        const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }));
+        const objects = (page.Contents ?? []).map(({ Key }) => ({ Key }));
+        if (objects.length > 0) {
+            await s3.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects, Quiet: true } }));
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+}
 
 // Date il y a n jours (pour avoir des dates de versions différentes)
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
@@ -33,6 +55,10 @@ async function seed() {
     await db.delete(file);
     await db.delete(collection);
     await db.delete(directory);
+
+    // Le stockage S3 est vidé aussi (le bucket est créé s'il n'existe pas).
+    await initializeStorage();
+    await emptyBucket();
 
     // 2) Les 5 dossiers : 3 à la racine, 2 sous-dossiers.
     //    2 dossiers épinglés : Documents et Projets.
@@ -87,6 +113,16 @@ async function seed() {
             ])
             .returning(),
     );
+
+    //    Chaque fichier reçoit un petit contenu texte dans S3 pour pouvoir être téléchargé.
+    for (const [name, id] of Object.entries(files)) {
+        await s3.send(new PutObjectCommand({
+            Bucket: bucket,
+            Key: String(id),
+            Body: `Fichier de démonstration « ${name} » créé par la seed.\n`,
+            ContentType: "text/plain; charset=utf-8",
+        }));
+    }
 
     // 5) Les 10 versions
     //    - un file OU un directory par version (l'autre colonne reste vide)

@@ -1,4 +1,5 @@
-const { eq } = require("drizzle-orm");
+const { asc, eq } = require("drizzle-orm");
+const { alias } = require("drizzle-orm/sqlite-core");
 const db = require("@/database/db.js");
 const { file, directory, directoryCollections, versions } = require("@/database/schema.js");
 
@@ -6,6 +7,22 @@ const { file, directory, directoryCollections, versions } = require("@/database/
 
 async function allDirectories() {
    return await db.select().from(directory);
+}
+
+// Tous les dossiers, triés par nom, avec le nom de leur dossier parent (null à la racine).
+async function allDirectoriesWithParent() {
+   const parent = alias(directory, "parent");
+   return await db.select({
+         id : directory.id,
+         name : directory.name,
+         date : directory.date,
+         pinned : directory.pinned,
+         parentId : directory.parentId,
+         parentName : parent.name,
+      })
+      .from(directory)
+      .leftJoin(parent, eq(directory.parentId, parent.id))
+      .orderBy(asc(directory.name));
 }
 
 async function directoryById(id) {
@@ -52,6 +69,7 @@ async function supprDirectory(id) {
 
 module.exports = {
     allDirectories,
+    allDirectoriesWithParent,
     directoryById,
     allDirectoryFiles,
     allDirectoryDir,

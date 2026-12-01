@@ -1,4 +1,4 @@
-const { count, desc, eq, inArray, isNull } = require('drizzle-orm');
+const { asc, count, desc, eq, inArray, isNull } = require('drizzle-orm');
 const db = require('@/database/db.js');
 const {
     file,
@@ -14,6 +14,23 @@ const { MAX_PINNED } = require('@/config/collections.js');
 
 async function allFiles() {
     return db.select().from(file);
+}
+
+// Tous les fichiers, triés par nom, avec le nom de leur dossier (null à la racine).
+async function allFilesWithParent() {
+    return db
+        .select({
+            id: file.id,
+            name: file.name,
+            extension: file.extension,
+            date: file.date,
+            pinned: file.pinned,
+            parentId: file.parentId,
+            parentName: directory.name,
+        })
+        .from(file)
+        .leftJoin(directory, eq(file.parentId, directory.id))
+        .orderBy(asc(file.name));
 }
 
 async function fileById(id) {
@@ -297,6 +314,7 @@ async function newFile(name, extension, route, execute = db) {
 
 module.exports = {
     allFiles,
+    allFilesWithParent,
     fileById,
     countPinned,
     setPinned,

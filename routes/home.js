@@ -1,14 +1,24 @@
 const express = require('express');
 const router = express.Router();
-const { allFiles } = require("@/modele/modeleFile.js");
-const { directoryById } = require("@/modele/modeleDirectory.js");
-const { eq } = require("drizzle-orm");
-const db = require("@/database/db.js");
-const { directory } = require("@/database/schema.js");
+const { allFilesWithParent } = require("@/modele/modeleFile.js");
+const { directoryById, allDirectoriesWithParent } = require("@/modele/modeleDirectory.js");
+const { formatDate } = require("@/helpers/formatDate.js");
 
 router.get("/files", async (req, res) => {
-    const files = await allFiles();
+    const files = (await allFilesWithParent()).map((item) => ({
+        ...item,
+        displayName: item.extension ? `${item.name}.${item.extension}` : item.name,
+        date: formatDate(item.date),
+    }));
     res.render("files", { files });
+});
+
+router.get("/folders", async (req, res) => {
+    const folders = (await allDirectoriesWithParent()).map((item) => ({
+        ...item,
+        date: formatDate(item.date),
+    }));
+    res.render("folders", { folders });
 });
 
 router.get("/", async (req, res) => {
