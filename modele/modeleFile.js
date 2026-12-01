@@ -250,8 +250,8 @@ async function deleteFile(id) {
 
 //_________________________________________________constructeurs_______________________________________________________
 
-async function newFile(name, extension, route) {
-    return db.insert(file).values({ name, extension, parentId: route });
+async function newFile(name, extension, route, execute = db) {
+    return execute.insert(file).values({ name, extension, parentId: route }).returning({ id: file.id });
 }
 
 

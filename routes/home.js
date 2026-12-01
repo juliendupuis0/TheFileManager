@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { allFiles } = require("@/modele/modeleFile.js");
+const { directoryById } = require("@/modele/modeleDirectory.js");
 const { eq } = require("drizzle-orm");
 const db = require("@/database/db.js");
 const { directory } = require("@/database/schema.js");
@@ -18,7 +19,7 @@ router.get("/", async (req, res) => {
 
 router.get("/folder/:id", async (req, res) => {
     const id = Number(req.params.id) || 0;
-    const [folder] = await db.select().from(directory).where(eq(directory.id, id));
+    const [folder] = await directoryById(id);
     if (!folder) return res.status(404).render("404");
     res.render("index", { id: folder.id, name: folder.name });
 });

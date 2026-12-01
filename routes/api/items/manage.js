@@ -14,6 +14,7 @@ const {
     moveItem,
     deleteItem,
 } = require('@/modele/modeleFile.js');
+const { directoryById } = require('@/modele/modeleDirectory.js');
 
 function getInvalidNameMessage(name, type) {
     if (!name) return 'Le nom ne peut pas être vide.';
@@ -53,11 +54,7 @@ router.post('/items/folder', async (req, res) => {
 
     try {
         if (parentId !== null) {
-            const [parent] = await db
-                .select({ id: directory.id })
-                .from(directory)
-                .where(eq(directory.id, parentId))
-                .limit(1);
+            const [parent] = await directoryById(parentId);
             if (!parent) {
                 return res.status(404).json({ message: 'Dossier parent introuvable.', data: null });
             }

@@ -7,6 +7,8 @@ const router = express.Router();
 const { s3 } = require("@/config/s3");
 const db = require('@/database/db.js');
 const { directory, file, versions } = require('@/database/schema.js');
+const { directoryById } = require('@/modele/modeleDirectory.js');
+const { newFile } = require('@/modele/modeleFile.js');
 
 router.post('/storage/upload', async (req, res) => {
     const uploadedFiles = req.files?.files;
@@ -22,11 +24,7 @@ router.post('/storage/upload', async (req, res) => {
             return res.status(400).json({ message: 'Identifiant de dossier invalide.', data: null });
         }
 
-        const [existingDirectory] = await db
-            .select({ id: directory.id })
-            .from(directory)
-            .where(eq(directory.id, directoryId))
-            .limit(1);
+        const [existingDirectory] = await directoryById(directoryId);
 
         if (!existingDirectory) {
             return res.status(404).json({ message: 'Dossier introuvable.', data: null });
@@ -38,14 +36,7 @@ router.post('/storage/upload', async (req, res) => {
 
     try {
         const savedFile = await db.transaction(async (tx) => {
-            const [record] = await tx
-                .insert(file)
-                .values({
-                    name: parsedName.name,
-                    extension: parsedName.ext.replace(/^\./, ''),
-                    parentId: directoryId,
-                })
-                .returning({ id: file.id });
+            const [record] = await newFile(parsedName.name, parsedName.ext.replace(/^\./, ''), directoryId, tx);
 
             await tx.insert(versions).values({
                 type: 'creation',
