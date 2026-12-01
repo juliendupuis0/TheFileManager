@@ -6,37 +6,38 @@ const router = express.Router();
 const { s3 } = require('@/config/s3');
 const db = require('@/database/db.js');
 const { versions } = require('@/database/schema.js');
-const { directoryById } = require('@/modele/modeleDirectory.js');
-const { newFile } = require('@/modele/modeleFile.js');
-const { redirectWithMessage } = require('@/utils/formRedirect.js');
+const { directoryById } = require('@/models/directory.js');
+const { createFile } = require('@/models/file.js');
 
-router.post('/storage/upload', async (req, res) => {
-    const uploadedFiles = req.files?.files;
-    const uploadedFile = Array.isArray(uploadedFiles) ? uploadedFiles[0] : uploadedFiles;
-    if (!uploadedFile) {
-        return redirectWithMessage(res, req.body?.returnTo, 'error', 'Aucun fichier n’a été fourni.');
-    }
-
-    const requestedDirectoryId = req.body?.directoryId;
-    let directoryId = null;
-    if (requestedDirectoryId !== undefined && requestedDirectoryId !== '') {
-        directoryId = Number(requestedDirectoryId);
-        if (!Number.isInteger(directoryId) || directoryId <= 0) {
-            return redirectWithMessage(res, req.body?.returnTo, 'error', 'Identifiant de dossier invalide.');
-        }
-    }
-
+router.post('/files', async (req, res) => {
+    let driveUrl = '/drive';
     try {
+        const requestedDirectoryId = req.body?.directoryId;
+        let directoryId = null;
+        if (requestedDirectoryId !== undefined && requestedDirectoryId !== '') {
+            directoryId = Number(requestedDirectoryId);
+            if (!Number.isInteger(directoryId) || directoryId <= 0) {
+                return res.redirect(303, `/drive?error=${encodeURIComponent('Identifiant de dossier invalide.')}`);
+            }
+        }
+
         if (directoryId !== null) {
             const [existingDirectory] = await directoryById(directoryId);
             if (!existingDirectory) {
-                return redirectWithMessage(res, req.body?.returnTo, 'error', 'Dossier introuvable.');
+                return res.redirect(303, `/drive?error=${encodeURIComponent('Dossier introuvable.')}`);
             }
+            driveUrl = `/drive/${directoryId}`;
+        }
+
+        const uploadedFiles = req.files?.files;
+        const uploadedFile = Array.isArray(uploadedFiles) ? uploadedFiles[0] : uploadedFiles;
+        if (!uploadedFile) {
+            return res.redirect(303, `${driveUrl}?error=${encodeURIComponent('Aucun fichier n’a été fourni.')}`);
         }
 
         const parsedName = path.parse(uploadedFile.name);
         await db.transaction(async (tx) => {
-            const [record] = await newFile(parsedName.name, parsedName.ext.replace(/^\./, ''), directoryId, tx);
+            const [record] = await createFile(parsedName.name, parsedName.ext.replace(/^\./, ''), directoryId, tx);
             await tx.insert(versions).values({
                 type: 'creation',
                 fileId: record.id,
@@ -49,10 +50,10 @@ router.post('/storage/upload', async (req, res) => {
             }));
         });
 
-        return redirectWithMessage(res, req.body?.returnTo, 'notice', 'Fichier importé avec succès.');
+        return res.redirect(303, `${driveUrl}?notice=${encodeURIComponent('Fichier importé avec succès.')}`);
     } catch (error) {
         console.error('File upload failed:', error);
-        return redirectWithMessage(res, req.body?.returnTo, 'error', 'Échec de l’import du fichier.');
+        return res.redirect(303, `${driveUrl}?error=${encodeURIComponent('Échec de l’import du fichier.')}`);
     }
 });
 

@@ -18,6 +18,10 @@ initializeStorage().catch(error => {
 const app = express();
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(
+	'/vendor/phosphor/regular',
+	express.static(path.join(__dirname, 'node_modules', '@phosphor-icons', 'web', 'src', 'regular')),
+);
 
 app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "views"));

@@ -1,0 +1,28 @@
+<main class="mx-auto max-w-3xl space-y-5 p-4">
+    <h1 class="text-2xl font-semibold">{{pageTitle}} — {{itemType}} : {{itemName}}</h1>
+    {{#if errorMessage}}<p class="rounded border border-red-300 bg-red-50 p-2 text-red-900">{{errorMessage}}</p>{{/if}}
+    <p><a class="inline-flex items-center gap-2 rounded-sm font-medium text-blue-700 underline decoration-2 underline-offset-4 transition-colors hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="{{propertiesUrl}}"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i> Retour aux propriétés</a></p>
+
+    <form class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-[1fr_auto] sm:items-end" action="{{nameUpdateUrl}}" method="post">
+        <label class="grid gap-1">
+            <span>{{#if isFile}}Nom du fichier (avec extension){{else}}Nom du dossier{{/if}}</span>
+            <input class="rounded-md border border-slate-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" id="item-name" type="text" name="name" value="{{itemName}}" maxlength="255" required>
+        </label>
+        <button class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" type="submit"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Enregistrer le nom</button>
+    </form>
+
+    <form class="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" action="{{collectionsUpdateUrl}}" method="post">
+        <fieldset class="grid gap-2 rounded-md border border-slate-200 p-3">
+            <legend class="px-1 font-semibold">Collections</legend>
+            {{#each collections}}
+                <label class="flex items-center gap-2">
+                    <input class="size-4 accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" type="checkbox" name="collectionIds" value="{{id}}" {{#if selected}}checked{{/if}}>
+                    {{name}}
+                </label>
+            {{else}}
+                <p>Aucune collection disponible.</p>
+            {{/each}}
+        </fieldset>
+        <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" type="submit"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Enregistrer les collections</button>
+    </form>
+</main>

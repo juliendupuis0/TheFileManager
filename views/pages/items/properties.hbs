@@ -1,0 +1,76 @@
+<main class="mx-auto max-w-3xl space-y-5 p-4">
+    <header class="space-y-2">
+        <h1 class="text-2xl font-semibold">{{pageTitle}}</h1>
+        {{#if notice}}<p class="rounded border border-green-300 bg-green-50 p-2 text-green-900">{{notice}}</p>{{/if}}
+        {{#if errorMessage}}<p class="rounded border border-red-300 bg-red-50 p-2 text-red-900">{{errorMessage}}</p>{{/if}}
+    </header>
+
+    <dl class="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2">
+        <div>
+            <dt class="text-sm font-semibold text-slate-600">Nom</dt>
+            <dd class="break-words">{{itemName}}</dd>
+        </div>
+        <div>
+            <dt class="text-sm font-semibold text-slate-600">Type</dt>
+            <dd>{{itemType}}</dd>
+        </div>
+        {{#if extension}}
+            <div>
+                <dt class="text-sm font-semibold text-slate-600">Extension</dt>
+                <dd>{{extension}}</dd>
+            </div>
+        {{/if}}
+        <div>
+            <dt class="text-sm font-semibold text-slate-600">Date</dt>
+            <dd>{{date}}</dd>
+        </div>
+        <div>
+            <dt class="text-sm font-semibold text-slate-600">Dossier parent</dt>
+            <dd>{{parentName}}</dd>
+        </div>
+    </dl>
+
+    <section class="space-y-2">
+        <h2 class="text-lg font-semibold">Collections</h2>
+        <ul class="flex flex-wrap gap-2 p-0">
+            {{#each collections}}
+                <li class="list-none rounded-md border border-slate-200 bg-white px-3 py-2">
+                    <a class="rounded-sm font-medium text-blue-700 underline decoration-2 underline-offset-4 transition-colors hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="{{url}}">{{name}}</a>
+                </li>
+            {{else}}
+                <li class="list-none text-slate-600">Aucune collection.</li>
+            {{/each}}
+        </ul>
+    </section>
+
+    <p><a class="inline-flex items-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white no-underline transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" href="{{editUrl}}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Modifier</a></p>
+
+    <div class="flex flex-wrap gap-2">
+        {{#if isFile}}
+            <a class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 no-underline transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-slate-100" href="{{downloadUrl}}"><i class="ph ph-download-simple" aria-hidden="true"></i> Télécharger</a>
+        {{else}}
+            <a class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 no-underline transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-slate-100" href="{{openUrl}}"><i class="ph ph-folder-open" aria-hidden="true"></i> Ouvrir le dossier</a>
+        {{/if}}
+
+        <a class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 no-underline transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-slate-100" href="{{parentUrl}}"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i> Ouvrir le dossier parent</a>
+
+        <a class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 no-underline transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-slate-100" href="{{versionsUrl}}"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i> Afficher toutes les versions</a>
+
+        <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-red-700 px-4 py-2 font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 active:bg-red-900" type="button" onclick="document.getElementById('delete-dialog').showModal()">
+            <i class="ph ph-trash" aria-hidden="true"></i> Supprimer
+        </button>
+    </div>
+
+    <dialog id="delete-dialog" class="fixed inset-0 m-auto w-11/12 max-w-lg rounded-lg border border-slate-200 bg-white p-5 shadow-2xl backdrop:bg-slate-950/50" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-warning">
+        <h2 id="delete-dialog-title" class="text-lg font-semibold">Confirmer la suppression</h2>
+        <p id="delete-dialog-warning" class="my-4 rounded border border-red-300 bg-red-50 p-3 text-red-900">{{deleteWarning}}</p>
+        <div class="flex flex-wrap justify-end gap-2">
+            <form method="dialog">
+                <button class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" type="submit" autofocus>Annuler</button>
+            </form>
+            <form action="{{deleteUrl}}" method="post">
+                <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-red-700 px-4 py-2 font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 active:bg-red-900" type="submit"><i class="ph ph-trash" aria-hidden="true"></i> Supprimer définitivement</button>
+            </form>
+        </div>
+    </dialog>
+</main>

@@ -14,8 +14,8 @@ function isMissingStorageObject(error) {
         || error.$response?.statusCode === 404;
 }
 
-router.get('/storage/download', async (req, res) => {
-    const id = Number(req.query?.id);
+router.get('/files/:id', async (req, res) => {
+    const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).render('error', { message: 'Identifiant de fichier invalide.' });
     }

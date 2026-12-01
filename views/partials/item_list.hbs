@@ -1,0 +1,68 @@
+{{#if showListingFilters}}
+<form class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" action="{{listingUrl}}" method="get" aria-label="Filtrer et trier les éléments">
+    {{#if showItemTypeFilter}}
+        <label class="grid gap-1">
+            <span class="text-sm font-medium">Afficher</span>
+            <select class="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" name="show">
+                {{#each showOptions}}
+                    <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+                {{/each}}
+            </select>
+        </label>
+    {{/if}}
+    {{#if showCollectionFilter}}
+        <label class="grid gap-1">
+            <span class="text-sm font-medium">Collection</span>
+            <select class="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" name="collectionId">
+                {{#each collectionOptions}}
+                    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+                {{/each}}
+            </select>
+        </label>
+    {{/if}}
+    <label class="grid gap-1">
+        <span class="text-sm font-medium">Trier par</span>
+        <select class="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" name="sort">
+            {{#each sortOptions}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <label class="grid gap-1">
+        <span class="text-sm font-medium">Ordre</span>
+        <select class="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" name="direction">
+            {{#each directionOptions}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+        </select>
+    </label>
+    <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" type="submit">Appliquer</button>
+    <a class="rounded-sm font-medium text-blue-700 underline decoration-2 underline-offset-4 transition-colors hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="{{listingUrl}}">Réinitialiser</a>
+</form>
+{{/if}}
+
+{{#if showFolders}}
+    <section class="space-y-3" aria-labelledby="folder-list-heading">
+        <h2 id="folder-list-heading" class="border-b border-slate-200 pb-2 text-lg font-semibold">Dossiers</h2>
+        <ul class="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {{#each folders}}
+                {{> item_card}}
+            {{else}}
+                <li class="list-none text-slate-600">Aucun dossier.</li>
+            {{/each}}
+        </ul>
+    </section>
+{{/if}}
+
+{{#if showFiles}}
+    <section class="space-y-3" aria-labelledby="file-list-heading">
+        <h2 id="file-list-heading" class="border-b border-slate-200 pb-2 text-lg font-semibold">{{#if fileListTitle}}{{fileListTitle}}{{else}}Fichiers{{/if}}</h2>
+        <ul class="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            {{#each files}}
+                {{> item_card}}
+            {{else}}
+                <li class="list-none text-slate-600">Aucun fichier.</li>
+            {{/each}}
+        </ul>
+    </section>
+{{/if}}

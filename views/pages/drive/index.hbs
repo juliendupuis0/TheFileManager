@@ -1,0 +1,22 @@
+<main class="mx-auto max-w-5xl space-y-5 p-4">
+    <h1 class="text-2xl font-semibold">{{pageTitle}}</h1>
+
+    {{#if currentFolderPropertiesUrl}}
+        <a class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 font-medium text-slate-700 no-underline transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-slate-100" href="{{currentFolderPropertiesUrl}}"><i class="ph ph-info" aria-hidden="true"></i> Propriétés du dossier</a>
+    {{/if}}
+
+    {{#if parentUrl}}
+        <p><a class="inline-flex items-center gap-2 rounded-sm font-medium text-blue-700 underline decoration-2 underline-offset-4 transition-colors hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="{{parentUrl}}"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i> Dossier parent</a></p>
+    {{/if}}
+
+    {{#if notice}}<p class="rounded border border-green-300 bg-green-50 p-2 text-green-900">{{notice}}</p>{{/if}}
+    {{#if errorMessage}}<p class="rounded border border-red-300 bg-red-50 p-2 text-red-900">{{errorMessage}}</p>{{/if}}
+
+    {{> item_list}}
+
+    <form class="flex flex-wrap items-center gap-2" action="/files" method="post" enctype="multipart/form-data">
+        <input class="max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:font-medium file:text-slate-700 hover:file:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" type="file" name="files" required>
+        <input type="hidden" name="directoryId" value="{{directoryId}}">
+        <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" type="submit"><i class="ph ph-upload-simple" aria-hidden="true"></i> Importer un fichier</button>
+    </form>
+</main>

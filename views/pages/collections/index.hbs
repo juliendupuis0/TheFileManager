@@ -1,0 +1,23 @@
+<main class="mx-auto max-w-5xl space-y-5 p-4">
+    <h1 class="text-2xl font-semibold">Collections</h1>
+    {{#if notice}}<p class="rounded border border-green-300 bg-green-50 p-2 text-green-900">{{notice}}</p>{{/if}}
+    {{#if errorMessage}}<p class="rounded border border-red-300 bg-red-50 p-2 text-red-900">{{errorMessage}}</p>{{/if}}
+
+    <ul class="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {{#each collections}}
+            <li class="list-none rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:border-slate-300 hover:shadow-md">
+                <a class="inline-flex items-center gap-2 rounded-sm font-semibold text-blue-800 underline decoration-2 underline-offset-4 transition-colors hover:text-blue-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" href="{{url}}"><i class="ph ph-books" aria-hidden="true"></i> {{name}}</a>
+            </li>
+        {{else}}
+            <li class="list-none text-slate-600">Aucune collection.</li>
+        {{/each}}
+    </ul>
+
+    <form class="flex flex-wrap items-end gap-2" action="/collections" method="post">
+        <label class="grid gap-1" for="collection-name">
+            <span class="text-sm font-medium">Nom de la collection</span>
+            <input class="rounded-md border border-slate-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" id="collection-name" type="text" name="name" required>
+        </label>
+        <button class="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-700 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 active:bg-blue-900" type="submit"><i class="ph ph-plus" aria-hidden="true"></i> Créer une collection</button>
+    </form>
+</main>

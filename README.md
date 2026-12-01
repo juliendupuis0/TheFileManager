@@ -5,8 +5,17 @@
     The File Manager est un gestionnaire de fichiers pour parcourir vos fichiers.
     Il permet de créer des dossiers et de stocker des fichiers.
     Les fichiers et les dossiers peuvent être rangés dans des collections prédéfinies ou créées par l'utilisateur.
-    Une collection "récents" est prédéfinie et mise en avant dès l'arrivée sur l'accueil.
+    L'accueil affiche le contenu suggéré des collections "Récents" et "Favoris".
     Il est possible d'épingler jusqu'à 5 fichiers ou dossiers et de marquer des collections comme favorites.
+
+## Pages de navigation
+
+- `/` affiche les fichiers suggérés des collections "Récents" et "Favoris", triés par nom.
+- `/drive` affiche le contenu de la racine et `/drive/:id` le contenu d'un dossier.
+- `/all-items` affiche tous les fichiers et dossiers, quel que soit leur dossier parent.
+- `/collections/:collection` affiche les éléments d'une collection.
+
+Les listes du drive, de tous les éléments et des collections peuvent être filtrées par collection sans quitter la page. Elles peuvent aussi être filtrées par type d'élément et triées par dernière version, date de création, nom ou type de fichier.
 
 ## Stack technique
 
