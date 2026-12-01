@@ -5,8 +5,9 @@
     The File Manager est un gestionnaire de fichiers pour parcourir vos fichiers.
     Il permet de créer des dossiers et de stocker des fichiers.
     Les fichiers et les dossiers peuvent être rangés dans des collections prédéfinies ou créées par l'utilisateur.
-    Une collection "récents" est prédéfinie et mise en avant dès l'arrivée sur l'accueil.
-    Il est possible d'épingler jusqu'à 5 fichiers ou dossiers et de marquer des collections comme favorites.
+    Deux collections sont prédéfinies et mises en avant dès l'arrivée sur l'accueil :
+    "Récents" (remplie automatiquement) et "Favoris" (remplie par l'utilisateur).
+    Il est possible d'épingler jusqu'à 5 fichiers ou dossiers.
 
 ## Stack technique
 
@@ -79,8 +80,17 @@ npm run dev
 npm start
 ```
 
-## Comptes de test
+## Pages
 
+| Page | URL |
+|------|-----|
+| Accueil : épinglés, récents, favoris et explorateur de fichiers | `/` |
+| Contenu d'un dossier | `/folder/:id` |
+| Liste de tous les dossiers | `/folders` |
+| Liste de tous les fichiers | `/files` |
+| Détail d'un fichier ou d'un dossier (versions, collections, favori, épingle) | `/details/file/:id`, `/details/folder/:id` |
+| Liste des collections (créer, renommer, supprimer) | `/collections` |
+| Contenu d'une collection | `/collections/:id` (`/collections/1` = Récents, `/collections/2` = Favoris) |
 
 ## Correspondance avec le sujet
 
@@ -116,12 +126,12 @@ npm start
 | Relation 1-N 1 |  Versions -> File   |
 | Relation 1-N 2 |  File -> directory  |
 | Relation N-N   |  File -> Collection |
-| Seed | 5 fichiers (2 épinglés), 5 dossiers (2 épinglés), 5 collections ("récents" + 4 classiques dont 2 favorites), 10 versions |
+| Seed | 5 fichiers (2 épinglés), 5 dossiers (2 épinglés), 5 collections ("Récents" + "Favoris" + 3 classiques), 10 versions |
 
 ## Contenu de la seed 
 - 5 fichiers
 - 5 dossiers
-- 5 collections : "récents" est spéciale et non supprimable et 4 collections classiques
-> 2 de ces collections classiques sont en "favoris"
+- 5 collections : "Récents" et "Favoris" sont spéciales (ni renommables ni supprimables) et 3 collections classiques
+> "Favoris" contient 2 fichiers et 1 dossier ; "Récents" est calculée à partir des versions
 - 10 versions pour que plusieurs versions soient lié à un même fichier ou dossier
 - 2 fichiers et 2 dossiers épinglés

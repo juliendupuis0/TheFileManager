@@ -45,6 +45,21 @@ async function countPinned(execute = db) {
     return files + folders;
 }
 
+// Fichiers et dossiers épinglés (MAX_PINNED au plus), triés par nom.
+async function pinnedItems() {
+    const files = await db
+        .select({ id: file.id, name: file.name, extension: file.extension, parentId: file.parentId })
+        .from(file)
+        .where(eq(file.pinned, true))
+        .orderBy(asc(file.name));
+    const directories = await db
+        .select({ id: directory.id, name: directory.name, parentId: directory.parentId })
+        .from(directory)
+        .where(eq(directory.pinned, true))
+        .orderBy(asc(directory.name));
+    return { files, directories };
+}
+
 async function createFolder(name, parentId) {
     return db.transaction(async (tx) => {
         const [createdFolder] = await tx
@@ -317,6 +332,7 @@ module.exports = {
     allFilesWithParent,
     fileById,
     countPinned,
+    pinnedItems,
     setPinned,
     createFolder,
     getItemsInDirectory,

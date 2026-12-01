@@ -11,25 +11,12 @@ const {
     recentItems,
 } = require('@/modele/modeleCollection.js');
 const { formatDate } = require('@/helpers/formatDate.js');
+const { toCard } = require('@/helpers/itemCard.js');
 
 // "Récents" et "Favoris" en premier, puis les autres par ordre alphabétique.
 function sortCollections(a, b) {
     const rank = (collection) => (collection.id === RECENTS_ID ? 0 : collection.id === FAVORIS_ID ? 1 : 2);
     return rank(a) - rank(b) || a.name.localeCompare(b.name, 'fr');
-}
-
-// Met un fichier ou un dossier au format attendu par le partial item_card.
-function toCard(item, type, meta, removable) {
-    return {
-        id: item.id,
-        type,
-        isFolder: type === 'folder',
-        displayName: type === 'file' && item.extension ? `${item.name}.${item.extension}` : item.name,
-        href: `/details/${type}/${item.id}`,
-        pinned: item.pinned,
-        meta,
-        removable,
-    };
 }
 
 router.get('/collections', async (req, res) => {
