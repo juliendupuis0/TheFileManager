@@ -1,4 +1,4 @@
-// Labels shown for a version (the database stores a short code)
+// Label of each version type
 const VERSION_LABELS = {
     creation: 'Création',
     modification: 'Modification',
@@ -6,15 +6,14 @@ const VERSION_LABELS = {
     deplacement: 'Déplacement',
 };
 
-// Label of one version type, e.g. 'renommage' -> 'Renommage'
 function versionLabel(type) {
     return VERSION_LABELS[type] ?? type;
 }
 
-// Turn the versions returned by getItemVersions into { id, label, date } for the version_history partial
+// Rows for the version_history partial
 function toVersionRows(versions) {
     return versions.map((version) => ({
-        id: version.id, // Used for the link to /versions/:id
+        id: version.id,
         label: versionLabel(version.type),
         date: version.date,
     }));

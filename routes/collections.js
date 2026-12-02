@@ -22,29 +22,28 @@ const { parseId, readText } = require('@/helpers/formFields.js');
 
 const MAX_NAME_LENGTH = 50;
 
-// "Récents" (computed) and "Favoris" (used by the star button) can be neither renamed nor deleted
+// "Récents" and "Favoris" can be neither renamed nor deleted
 function isProtected(id) {
     return id === RECENTS_ID || id === FAVORIS_ID;
 }
 
-// Check a collection name. Returns an error message, or null if the name is valid.
-// `currentId` is the collection being renamed (it may keep its own name).
+// Error message for an invalid name, or null. `currentId` = collection being renamed.
 async function getInvalidCollectionNameMessage(name, currentId = null) {
     if (!name) return 'Le nom de la collection ne peut pas être vide.';
     if (name.length > MAX_NAME_LENGTH) return `Le nom doit contenir ${MAX_NAME_LENGTH} caractères ou moins.`;
-    // The name is UNIQUE in the database: we check it first to show a clear message
+    // UNIQUE in the database: checked here to show a clear message
     const [existing] = await collectionByName(name);
     if (existing && existing.id !== currentId) return `Une collection « ${name} » existe déjà.`;
     return null;
 }
 
-// "Récents" and "Favoris" first, then the others (already sorted by name in SQL)
+// "Récents" and "Favoris" first, then the others (already sorted by name)
 function sortCollections(a, b) {
     const rank = (collection) => (collection.id === RECENTS_ID ? 0 : collection.id === FAVORIS_ID ? 1 : 2);
     return rank(a) - rank(b);
 }
 
-// Render the list of collections (also used to show an error of the creation form)
+// Show the collection list (and the creation form error, if any)
 async function renderCollectionList(res, extra = {}, status = 200) {
     const counts = await collectionItemCounts();
     const recents = await recentItems();
@@ -62,9 +61,8 @@ async function renderCollectionList(res, extra = {}, status = 200) {
     res.status(status).render('collections/index', { collections, ...extra });
 }
 
-// Render the page of one collection. Returns false if the collection does not exist.
+// Show the page of a collection. Returns false if it does not exist.
 async function renderCollectionPage(res, id, extra = {}, status = 200) {
-    // Drizzle always returns an array: we take the first element
     const [collection] = await collectionById(id);
     if (!collection) return false;
 
@@ -73,13 +71,13 @@ async function renderCollectionPage(res, id, extra = {}, status = 200) {
     let files;
 
     if (isRecents) {
-        // "Récents" is computed from the versions: nothing can be removed by hand
+        // "Récents" is computed: no "Retirer" button
         const recents = await recentItems();
         const activity = (item) => `Dernière activité : ${formatDate(item.lastDate)}`;
         folders = recents.directories.map((item) => toCard(item, 'folder', activity(item)));
         files = recents.files.map((item) => toCard(item, 'file', activity(item)));
     } else {
-        // Each card gets a "Retirer" form that posts to /collections/:id/remove
+        // Each card gets a "Retirer" button
         const created = (item) => (item.date ? `Créé le ${formatDate(item.date)}` : null);
         const removable = (card) => ({ ...card, removeUrl: `/collections/${id}/remove` });
         folders = (await directoriesOfCollection(id)).map((item) => removable(toCard(item, 'folder', created(item))));
@@ -94,18 +92,18 @@ async function renderCollectionPage(res, id, extra = {}, status = 200) {
         folders,
         files,
         isEmpty: folders.length === 0 && files.length === 0,
-        name: collection.name, // Value of the rename field
+        name: collection.name, // Rename field
         ...extra,
     });
     return true;
 }
 
-// List of all the collections, with the number of items in each one
+// List of all collections, with their number of items
 router.get('/collections', async (req, res, next) => {
     try {
         await renderCollectionList(res);
     } catch (error) {
-        next(error); // Sent to the error middleware (500)
+        next(error); // Error page (500)
     }
 });
 
@@ -119,14 +117,13 @@ router.post('/collections', async (req, res, next) => {
         }
 
         await setNewCollection(name);
-        // Redirect after POST: refreshing the page does not create it twice
         res.redirect('/collections');
     } catch (error) {
         next(error);
     }
 });
 
-// Page of one collection: its folders and files
+// Page of a collection
 router.get('/collections/:id', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -144,7 +141,6 @@ router.post('/collections/:id', async (req, res, next) => {
         const id = parseId(req.params.id);
         const [collection] = id ? await collectionById(id) : [];
         if (!collection) return res.status(404).render('404');
-        // The model throws an error for protected collections: we refuse earlier with a 403
         if (isProtected(id)) return res.status(403).render('error');
 
         const name = readText(req.body.name);
@@ -160,7 +156,7 @@ router.post('/collections/:id', async (req, res, next) => {
     }
 });
 
-// Delete a collection (its files and folders are NOT deleted, only the link to them)
+// Delete a collection (its files and folders are kept)
 router.post('/collections/:id/delete', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -175,13 +171,13 @@ router.post('/collections/:id/delete', async (req, res, next) => {
     }
 });
 
-// Remove one file or folder from a collection (button "Retirer" of a card)
+// Remove a file or a folder from a collection
 router.post('/collections/:id/remove', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [collection] = id ? await collectionById(id) : [];
         if (!collection) return res.status(404).render('404');
-        // "Récents" is computed: removing an item from it makes no sense
+        // "Récents" is computed: nothing to remove
         if (id === RECENTS_ID) return res.status(403).render('error');
 
         const itemId = parseId(req.body.itemId);

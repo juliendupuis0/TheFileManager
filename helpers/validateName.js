@@ -1,6 +1,4 @@
-// Check the name of a file or folder typed in a form.
-// Returns an error message (in French, shown to the user), or null if the name is valid.
-// The rules avoid names that some operating systems refuse (Windows, macOS, Linux).
+// Error message if the name is refused by an operating system, else null
 function getInvalidNameMessage(name, type) {
     if (!name) return 'Le nom ne peut pas être vide.';
     if (name.length > 255) return 'Le nom doit contenir 255 caractères ou moins.';
@@ -15,7 +13,7 @@ function getInvalidNameMessage(name, type) {
         return 'Saisissez un nom de fichier avant l’extension.';
     }
 
-    // Names reserved by Windows (CON, PRN, COM1...), even with an extension
+    // Names reserved by Windows (CON, PRN, COM1...)
     const deviceName = name.split('.')[0].replace(/[ .]+$/, '');
     if (/^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$/i.test(deviceName)) {
         return 'Ce nom est réservé par Windows et ne peut pas être utilisé.';

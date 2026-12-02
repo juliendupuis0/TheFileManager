@@ -4,15 +4,13 @@
     <h1 class="text-2xl font-bold">Collections</h1>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="grid gap-4">
     <div>
-    {{!-- A classic HTML form: the browser sends "name" to POST /collections --}}
     <form method="post" action="/collections" class="flex gap-2">
       <label class="sr-only" for="create-collection-name">Nom de la nouvelle collection</label>
       <input id="create-collection-name" name="name" type="text" maxlength="50" required autocomplete="off"
         value="{{createName}}" placeholder="Nom de la nouvelle collection" class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
-      <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+      <button type="submit" class="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
         <i class="ph ph-plus" aria-hidden="true"></i>Créer
       </button>
     </form>

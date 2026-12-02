@@ -2,12 +2,10 @@
 
 ## Pitch
 
-    The File Manager est un gestionnaire de fichiers pour parcourir vos fichiers.
-    Il permet de créer des dossiers et de stocker des fichiers.
-    Les fichiers et les dossiers peuvent être rangés dans des collections prédéfinies ou créées par l'utilisateur.
-    Deux collections sont prédéfinies et mises en avant dès l'arrivée sur l'accueil :
-    "Récents" (remplie automatiquement) et "Favoris" (remplie par l'utilisateur).
-    Il est possible d'épingler jusqu'à 5 fichiers ou dossiers.
+The File Manager est un gestionnaire de fichiers utilisable depuis un navigateur.
+On peut créer des dossiers, importer des fichiers et les ranger dans des collections.
+Deux collections sont prédéfinies et affichées sur l'accueil : « Récents » (remplie automatiquement) et « Favoris ».
+On peut aussi épingler jusqu'à 5 fichiers ou dossiers.
 
 ## Membres du groupe
 
@@ -18,60 +16,39 @@
 
 ## Stack technique
 
-- SQLite
-- JavaScript
-- Node.js (Express)
-- HTML
-- CSS (Tailwind)
-- SeaweedFS
-- Drizzle ORM
-- Docker
+- **Node.js, Express, Handlebars, SQLite, Drizzle** : la stack vue en cours, que tout le groupe maîtrise.
+- **Tailwind CSS** : mettre en forme les pages directement dans le HTML.
+- **SeaweedFS (S3) avec Docker** : stocker le contenu des fichiers en dehors de la base de données.
 
 ## Entités
 
-- **Entité A** : file (fichier)
-- **Entité B** : directory (dossier)
-- collection
-- versions (historique : création, modification de la date, renommage, déplacement)
+- **file** (entité A) : nom, extension, date, épinglé, dossier
+- **directory** (entité B) : nom, date, épinglé, dossier parent
+- **collection** : nom
+- **versions** : type (création, changement de date, renommage, déplacement), date
 
 ## Relations
 
-- File n -> 1 Directory (le dossier qui contient le fichier)
-- Directory n -> 1 Directory (un dossier peut être dans un autre dossier)
-- Versions n -> 1 File
-- Versions n -> 1 Directory
-- File n -> n Collection
-- Directory n -> n Collection
+- 1-N : un dossier contient plusieurs fichiers.
+- 1-N : un dossier contient plusieurs sous-dossiers.
+- 1-N : un fichier a plusieurs versions.
+- 1-N : un dossier a plusieurs versions.
+- N-N : fichiers ↔ collections, et dossiers ↔ collections.
 
-## Entités gérables
+## Entités A et B
 
-### File
-- id
-- name
-- extension
-- date
-- pinned
-- parentId (dossier)
-
-### Directory
-- id
-- name
-- date
-- pinned
-- parentId (dossier parent)
-
-## La mise en avant
-- Épinglé : cela peut être un fichier ou un dossier, avec un maximum de 5 éléments à la fois affiché sur la page d'accueil
-- Récents : une collection prédéfinie, remplie automatiquement avec les fichiers et dossiers créés, modifiés, renommés ou déplacés ces 7 derniers jours, affichée sur la page d'accueil
-- Favoris : une collection prédéfinie, sans nombre limite de fichiers ou dossiers, affichée sur la page d'accueil
+- **A : fichier**, entièrement gérable (F1 à F5).
+- **B : dossier**, entièrement gérable (F6 à F10).
 
 ## Contenu du seed
 
-- 5 fichiers
-- 5 dossiers
-- 5 collections : "Récents" et "Favoris" sont spéciales (ni renommables ni supprimables) et 3 collections classiques
-> "Favoris" contient 2 fichiers et 1 dossier ; "Récents" est calculée à partir des versions
-- 10 versions, pour que plusieurs versions soient liées à un même fichier ou dossier
-- 2 fichiers et 2 dossiers épinglés
+- 5 dossiers et 5 fichiers (chaque fichier a un contenu dans S3)
+- 5 collections : « Récents », « Favoris » et 3 collections classiques
+- 10 versions
+- 2 fichiers et 2 dossiers épinglés, 2 fichiers et 1 dossier en favoris
 
+## Mise en avant sur l'accueil
 
+- **Épinglés** : 5 fichiers ou dossiers au maximum, avec un bouton « Épingler » / « Désépingler ».
+- **Récents** : éléments créés ou modifiés ces 7 derniers jours, calculés automatiquement.
+- **Favoris** : sans limite, avec un bouton « Ajouter aux favoris » / « Retirer des favoris ».

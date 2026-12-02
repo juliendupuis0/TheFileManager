@@ -1,11 +1,5 @@
-// database/seed.js: fills the database with test data.
-// Run from the ROOT of the project: npm run seed-db
-//
-// Ids are autoIncrement: we get them back with .returning(),
-// except for the special collections "Récents" and "Favoris" (fixed ids).
-//
-// WARNING: the script EMPTIES the tables before filling them.
-// Only use it on your development database.
+// Fills the database with test data: npm run seed-db
+// WARNING: it empties the tables and the S3 storage first.
 
 const db = require("./db");
 const {
@@ -26,8 +20,7 @@ const {
 
 const bucket = process.env.S3_BUCKET;
 
-// Empty the S3 bucket: files are stored under the key = file id,
-// so old objects would no longer match anything after the seed.
+// Empty the S3 bucket (old contents would no longer match the new ids)
 async function emptyBucket() {
     let token;
     do {
@@ -43,16 +36,14 @@ async function emptyBucket() {
 // Date n days ago (to get different version dates)
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
-// Turn an array of rows into an object { name: id } to find an id by its name
+// Rows -> { name: id }, to find an id by its name
 const idsByName = (rows) => Object.fromEntries(rows.map((r) => [r.name, r.id]));
 
 async function seed() {
-    // 0) Connect to S3 first (waits for it if it is still starting, and creates the bucket).
-    //    If S3 is not reachable, the seed stops here, before the tables are emptied.
+    // 0) Connect to S3 first: if it fails, nothing has been emptied yet
     await initializeStorage();
 
-    // 1) Empty the tables: first those with foreign keys,
-    //    then the parent tables. (No .where() here: on purpose.)
+    // 1) Empty the tables, those with foreign keys first
     await db.delete(fileCollections);
     await db.delete(directoryCollections);
     await db.delete(versions);
@@ -60,11 +51,9 @@ async function seed() {
     await db.delete(collection);
     await db.delete(directory);
 
-    // The S3 storage is emptied too
     await emptyBucket();
 
-    // 2) The 5 folders: 3 at the root, 2 sub-folders.
-    //    2 pinned folders: Documents and Projets.
+    // 2) 5 folders (2 sub-folders, 2 pinned)
     const rootDirectories = idsByName(
         await db
             .insert(directory)
@@ -86,9 +75,7 @@ async function seed() {
     );
     const directories = { ...rootDirectories, ...childDirectories };
 
-    // 3) The 5 collections: 2 special ones (fixed ids 1 and 2) + 3 normal ones (generated ids).
-    //    Ids 1 and 2 are reserved for "Récents" and "Favoris": the model
-    //    refuses to rename or delete them (see config/collections.js).
+    // 3) 5 collections: "Récents" and "Favoris" (fixed ids 1 and 2) + 3 others
     await db.insert(collection).values([
         { id: RECENTS_ID, name: "Récents" },
         { id: FAVORIS_ID, name: "Favoris" },
@@ -102,8 +89,7 @@ async function seed() {
 
     collections["Favoris"] = FAVORIS_ID;
 
-
-    // 4) The 5 files. 2 pinned files: rapport and photo-vacances.
+    // 4) 5 files (2 pinned)
     const files = idsByName(
         await db
             .insert(file)
@@ -117,7 +103,7 @@ async function seed() {
             .returning(),
     );
 
-    //    Each file gets a small text content in S3 so it can be downloaded.
+    // Each file gets a small content in S3, so it can be downloaded
     for (const [name, id] of Object.entries(files)) {
         await s3.send(new PutObjectCommand({
             Bucket: bucket,
@@ -127,30 +113,21 @@ async function seed() {
         }));
     }
 
-    // 5) The 10 versions
-    //    - one file OR one directory per version (the other column stays empty)
-    //    - several versions of the same file: rapport (x3), budget (x2)
-    //    - several versions of the same directory: Projets (x2)
+    // 5) 10 versions, several for the same file or folder
     await db.insert(versions).values([
-        // rapport: 3 versions
         { type: "creation", fileId: files["rapport"], date: daysAgo(30) },
         { type: "modification", fileId: files["rapport"], date: daysAgo(20) },
         { type: "modification", fileId: files["rapport"], date: daysAgo(5) },
-        // budget: 2 versions
         { type: "creation", fileId: files["budget"], date: daysAgo(15) },
         { type: "renommage", fileId: files["budget"], date: daysAgo(2) },
-        // photo-vacances: 1 version
         { type: "creation", fileId: files["photo-vacances"], date: daysAgo(10) },
-        // Projets: 2 versions
         { type: "creation", directoryId: directories["Projets"], date: daysAgo(25) },
         { type: "renommage", directoryId: directories["Projets"], date: daysAgo(3) },
-        // Documents: 1 version
         { type: "creation", directoryId: directories["Documents"], date: daysAgo(40) },
-        // Images: 1 version
         { type: "creation", directoryId: directories["Images"], date: daysAgo(12) },
     ]);
 
-    // 6) The link tables (file <-> collection, folder <-> collection).
+    // 6) Links files / folders <-> collections
     await db.insert(fileCollections).values([
         { fileId: files["rapport"], collectionId: collections["Travail"] },
         { fileId: files["budget"], collectionId: collections["Travail"] },

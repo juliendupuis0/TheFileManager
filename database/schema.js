@@ -1,7 +1,4 @@
-// Structure of the database, written with Drizzle ORM.
-// Each sqliteTable() describes one SQL table and its columns.
-// drizzle-kit reads this file to generate the migrations (database/migrations),
-// and the models import these tables to write their queries.
+// Database tables (Drizzle). drizzle-kit generates the migrations from this file.
 
 const {
     sqliteTable,
@@ -10,44 +7,38 @@ const {
     primaryKey,
 } = require("drizzle-orm/sqlite-core");
 
-// Entity B: a folder.
-// parentId points to the folder that contains it (null = at the root): this gives sub-folders.
+// Entity B: folder. parentId = parent folder (null = root).
 const directory = sqliteTable("directory", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     name: text("name").notNull(),
     parentId: integer("parentId").references(() => directory.id),
-    // SQLite has no date type: the date is stored as a number (timestamp)
-    // and Drizzle turns it back into a JavaScript Date
+    // Stored as a timestamp, read as a JavaScript Date
     date: integer("date", { mode: "timestamp" })
         .notNull()
         .$defaultFn(() => new Date()),
-    // Shown in the "Épinglés" section of the home page (5 items at most, checked by the model)
+    // Shown in "Épinglés" on the home page
     pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
 });
 
-// A collection that files and folders can be put in.
-// Ids 1 and 2 are the special collections "Récents" and "Favoris" (see config/collections.js).
+// Collection. Ids 1 and 2 = "Récents" and "Favoris" (config/collections.js).
 const collection = sqliteTable("collection", {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    name: text("name").notNull().unique(), // Two collections cannot have the same name
+    name: text("name").notNull().unique(),
 });
 
-// Entity A: a file.
-// Only its information is stored here: its content is in the S3 storage, under the key = id.
-// "rapport.pdf" is stored as name "rapport" and extension "pdf".
+// Entity A: file. Its content is in S3 (key = id). "rapport.pdf" = name + extension.
 const file = sqliteTable("file", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     name: text("name").notNull(),
     extension: text("extension").notNull(),
     date: integer("date", { mode: "timestamp" })
         .$defaultFn(() => new Date()),
-    // 1-N relation: the folder that contains the file (null = at the root)
+    // 1-N: folder that contains the file (null = root)
     parentId: integer("parentId").references(() => directory.id),
     pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
 });
 
-// History of a file or a folder: one row per creation, date change, rename or move.
-// A version belongs to a file (fileId) OR to a folder (directoryId): the other one is null.
+// History: one row per change of a file (fileId) OR of a folder (directoryId)
 const versions = sqliteTable("versions", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     date: integer("date", { mode: "timestamp" })
@@ -58,8 +49,7 @@ const versions = sqliteTable("versions", {
     fileId: integer("fileId").references(() => file.id),
 });
 
-// N-N relation between files and collections (link table).
-// The primary key is the pair (fileId, collectionId): a file cannot be twice in the same collection.
+// N-N link table files <-> collections (the key prevents duplicates)
 const fileCollections = sqliteTable(
     "file_collections",
     {
@@ -73,7 +63,7 @@ const fileCollections = sqliteTable(
     (t) => [primaryKey({ columns: [t.fileId, t.collectionId] })],
 );
 
-// N-N relation between folders and collections (same principle as fileCollections)
+// N-N link table folders <-> collections
 const directoryCollections = sqliteTable(
     "directory_collections",
     {

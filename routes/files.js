@@ -24,13 +24,13 @@ const { toDateTimeLocal, parseDateTimeLocal } = require('@/helpers/formatDate.js
 const { parseId, readText, readIdList } = require('@/helpers/formFields.js');
 const { displayName } = require('@/helpers/itemCard.js');
 
-// Render the edit form, with the values to show in the fields
+// Show the edit form with the given values
 async function renderEditForm(res, file, values, error = null) {
     // Folder drop-down ("Racine" is added by the view)
     const folderOptions = (await allDirectoriesWithParent())
         .map((folder) => ({ id: folder.id, name: folder.name, selected: folder.id === values.parentId }));
 
-    // Collection checkboxes: "Récents" is computed automatically, so it is not offered
+    // "Récents" is computed automatically: it is not offered
     const collectionOptions = (await allCollections())
         .filter((item) => item.id !== RECENTS_ID)
         .map((item) => ({ id: item.id, name: item.name, checked: values.collectionIds.includes(item.id) }));
@@ -38,7 +38,7 @@ async function renderEditForm(res, file, values, error = null) {
     res.status(error ? 400 : 200).render('files/edit', {
         file: { ...file, displayName: displayName(file) },
         name: values.name,
-        date: values.date, // Value of the datetime-local field
+        date: values.date,
         isRoot: values.parentId === null,
         folderOptions,
         collectionOptions,
@@ -46,14 +46,13 @@ async function renderEditForm(res, file, values, error = null) {
     });
 }
 
-// Render the list of all files with the import form
-// (also used to show an error of the import form)
+// Show the file list (and the import form error, if any)
 async function renderFileList(res, extra = {}, status = 200) {
     const files = (await allFilesWithParent()).map((file) => ({
         ...file,
         displayName: displayName(file),
     }));
-    // Drop-down of the import form: the folder where the file will be stored
+    // Folders offered by the import form
     const folderOptions = (await allDirectoriesWithParent()).map((folder) => ({
         id: folder.id,
         name: folder.name,
@@ -62,17 +61,16 @@ async function renderFileList(res, extra = {}, status = 200) {
     res.status(status).render('files/index', { files, folderOptions, ...extra });
 }
 
-// List of all the files, sorted by name, with the folder they are in
+// List of all files
 router.get('/files', async (req, res, next) => {
     try {
         await renderFileList(res);
     } catch (error) {
-        next(error); // Sent to the error middleware (500)
+        next(error); // Error page (500)
     }
 });
 
-// Import a file (form on /files and on a folder page).
-// The form uses enctype="multipart/form-data": express-fileupload puts the file in req.files.
+// Import a file (express-fileupload puts it in req.files)
 router.post('/files', async (req, res, next) => {
     try {
         // Empty parentId = import at the root
@@ -92,13 +90,11 @@ router.post('/files', async (req, res, next) => {
             return await renderFileList(res, { uploadError: nameError, selectedFolderId: parentId }, 400);
         }
 
-        // "rapport.pdf" -> name "rapport", extension "pdf" (stored in 2 columns)
+        // "rapport.pdf" -> name "rapport", extension "pdf"
         const parsed = path.parse(uploaded.name);
         const extension = parsed.ext.replace(/^\./, '');
 
-        // The model creates the row and its version in a transaction, then calls our
-        // function to send the content to S3. If S3 fails, the row is cancelled too,
-        // so the database never lists a file whose content does not exist.
+        // The model saves the file, then calls this function to send its content to S3
         await importFile(parsed.name, extension, parentId, (id) => s3.send(new PutObjectCommand({
             Bucket: process.env.S3_BUCKET,
             Key: String(id), // The S3 key is the file id
@@ -106,34 +102,32 @@ router.post('/files', async (req, res, next) => {
             ContentType: uploaded.mimetype,
         })));
 
-        // Redirect after POST, back to where the file was imported
+        // Back to where the file was imported
         res.redirect(parentId ? `/folders/${parentId}` : '/files');
     } catch (error) {
         next(error);
     }
 });
 
-// Details page of one file: information, collections and version history
+// Details page of a file
 router.get('/files/:id', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
-        // Drizzle always returns an array: we take the first element
         const [file] = id ? await fileById(id) : [];
         if (!file) return res.status(404).render('404');
 
-        // The folder that contains the file (null when it is at the root)
+        // Its folder (null at the root)
         let parent = null;
         if (file.parentId) {
             [parent] = await directoryById(file.parentId);
         }
 
-        // "Récents" is computed automatically, it is not shown as a real collection
+        // "Récents" is computed: not shown as a collection
         const collections = (await collectionsOfFile(id)).filter((item) => item.id !== RECENTS_ID);
 
-        // Most recent version first (sorted in SQL by the model)
         const versions = toVersionRows(await getItemVersions(id, 'file'));
 
-        // At most MAX_PINNED pinned items: the "Épingler" button is disabled when the limit is reached
+        // The "Épingler" button is disabled when MAX_PINNED is reached
         const pinnedCount = await countPinned();
 
         res.render('files/details', {
@@ -141,7 +135,7 @@ router.get('/files/:id', async (req, res, next) => {
             parent,
             collections,
             versions,
-            itemUrl: `/files/${id}`, // Base URL of the pin / favorite forms
+            itemUrl: `/files/${id}`, // Used by the pin / favorite forms
             isFavorite: collections.some((item) => item.id === FAVORIS_ID),
             canPin: file.pinned || pinnedCount < MAX_PINNED,
             maxPinned: MAX_PINNED,
@@ -151,7 +145,7 @@ router.get('/files/:id', async (req, res, next) => {
     }
 });
 
-// Edit form of a file, filled with its current values
+// Edit form of a file
 router.get('/files/:id/edit', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -170,7 +164,7 @@ router.get('/files/:id/edit', async (req, res, next) => {
     }
 });
 
-// Save the edit form: full name (with extension), folder and collections
+// Save the edit form
 router.post('/files/:id', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -181,7 +175,7 @@ router.post('/files/:id', async (req, res, next) => {
             name: readText(req.body.name),
             date: readText(req.body.date),
             parentId: req.body.parentId ? parseId(req.body.parentId) : null,
-            // "Récents" is computed, it can never be stored
+            // "Récents" is computed: never stored
             collectionIds: readIdList(req.body.collections).filter((cid) => cid !== RECENTS_ID),
         };
 
@@ -191,8 +185,7 @@ router.post('/files/:id', async (req, res, next) => {
         const parsedDate = parseDateTimeLocal(values.date);
         if (parsedDate.error) return await renderEditForm(res, file, values, parsedDate.error);
 
-        // Move first: if it is refused, nothing has been changed yet.
-        // moveItem is only called if the folder really changed.
+        // Move first: if it is refused, nothing has been changed yet
         if (values.parentId !== file.parentId) {
             const result = await moveItem(id, 'file', values.parentId);
             if (result.reason === 'destination-not-found') {
@@ -200,19 +193,17 @@ router.post('/files/:id', async (req, res, next) => {
             }
         }
 
-        // Rename only if the name really changed (each rename creates a version).
-        // "rapport.pdf" -> name "rapport", extension "pdf"
+        // Each change below is saved only if the value changed (each one adds a version)
         if (values.name !== displayName(file)) {
             const parsed = path.parse(values.name);
             await changeName(id, parsed.name, 'file', parsed.ext.replace(/^\./, ''));
         }
 
-        // Change the date only if it really changed (compared to the minute, like the field)
         if (values.date !== toDateTimeLocal(file.date)) {
             await changeDate(id, 'file', parsedDate.date);
         }
 
-        // Keep only the ids of collections that really exist
+        // Ignore ids of collections that do not exist
         const existingIds = (await allCollections()).map((item) => item.id);
         await setFileCollections(id, values.collectionIds.filter((cid) => existingIds.includes(cid)));
 
@@ -222,7 +213,7 @@ router.post('/files/:id', async (req, res, next) => {
     }
 });
 
-// Delete a file: its row, its versions, its collections, and its content in S3
+// Delete a file (and its content in S3)
 router.post('/files/:id/delete', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -231,14 +222,13 @@ router.post('/files/:id/delete', async (req, res, next) => {
 
         await deleteItem(id, 'file', deleteStorageFiles);
 
-        // Go back to its folder, or to the list if it was at the root
         res.redirect(file.parentId ? `/folders/${file.parentId}` : '/files');
     } catch (error) {
         next(error);
     }
 });
 
-// Download the content of a file, stored in S3 under the key = file id
+// Download a file from S3 (key = file id)
 router.get('/files/:id/download', async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
@@ -249,21 +239,21 @@ router.get('/files/:id/download', async (req, res, next) => {
         try {
             object = await s3.send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: String(id) }));
         } catch (error) {
-            // The file exists in the database but its content is missing from S3
+            // Content missing from S3
             if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) {
                 return res.status(404).render('404');
             }
             throw error;
         }
 
-        // "attachment" makes the browser save the file with its real name
+        // Save the file with its real name
         res.attachment(displayName(file));
         res.setHeader('Content-Type', object.ContentType || 'application/octet-stream');
         if (object.ContentLength !== undefined) {
             res.setHeader('Content-Length', object.ContentLength);
         }
 
-        // Stream the content from S3 to the browser without loading it all in memory
+        // Stream from S3 to the browser, without loading it all in memory
         object.Body.on('error', (error) => {
             if (res.headersSent) res.destroy(error);
             else next(error);

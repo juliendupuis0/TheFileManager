@@ -10,7 +10,6 @@
     </h1>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="mt-4 grid gap-4">
     <section class="rounded-xl border bg-white p-5">
       <h2 class="text-lg font-semibold">Informations</h2>
@@ -23,7 +22,6 @@
 
         <dt class="text-slate-500">{{#if item.isFolder}}Dossier{{else}}Fichier{{/if}}</dt>
         <dd>
-          {{!-- The element this version belongs to: it leads to its details page --}}
           <a href="{{item.url}}" class="inline-flex items-center gap-1 text-blue-700 hover:underline">
             <i class="ph {{#if item.isFolder}}ph-folder text-violet-600{{else}}ph-file text-slate-500{{/if}}" aria-hidden="true"></i>
             <span class="break-all">{{item.name}}</span>

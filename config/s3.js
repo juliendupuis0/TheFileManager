@@ -1,11 +1,6 @@
-// Connection to the S3 storage (SeaweedFS, started with Docker Compose).
-// The database only stores the information about a file (name, extension, date...);
-// its content is stored here, in a "bucket", under a key equal to the file id.
-// This file creates the S3 client used everywhere else, and two helpers:
-//   initializeStorage  : called at startup, checks (or creates) the bucket
-//   deleteStorageFiles : deletes the content of several files at once
+// S3 storage (SeaweedFS in Docker): holds the content of the files, key = file id.
 
-// Load .env here too: this file is also used by the seed, without index.js
+// Also used by the seed, which does not go through index.js
 require('dotenv').config();
 
 const {
@@ -15,12 +10,9 @@ const {
     DeleteObjectsCommand,
 } = require('@aws-sdk/client-s3');
 
-// Name of the bucket (the "folder" of the S3 storage) that holds every file
 const bucket = process.env.S3_BUCKET;
 
-// S3 client, configured with the values of .env.
-// forcePathStyle: the URL is http://localhost:8333/bucket/key (needed by SeaweedFS),
-// instead of http://bucket.localhost:8333/key (the default of Amazon S3)
+// forcePathStyle: URLs like localhost:8333/bucket/key, needed by SeaweedFS
 const s3 = new S3Client({
     endpoint: process.env.S3_ENDPOINT,
     region: process.env.S3_REGION || 'eu-west-3',
@@ -31,14 +23,11 @@ const s3 = new S3Client({
     forcePathStyle: true,
 });
 
-// Number of connection attempts, and the wait between two attempts
 const MAX_ATTEMPTS = 30;
 const RETRY_DELAY_MS = 1000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Check that the bucket exists, and create it if it does not.
-// Right after "docker compose up -d", SeaweedFS needs a few seconds before it
-// accepts connections: until then we wait and try again (30 seconds at most).
+// Check the bucket, or create it. Retries for 30 s while SeaweedFS is starting.
 async function initializeStorage() {
     for (let attempt = 1; ; attempt += 1) {
         try {
@@ -46,7 +35,7 @@ async function initializeStorage() {
             console.log(`Successfully connected to bucket '${bucket}'.`);
             return;
         } catch (error) {
-            // The server answered "not found": it is ready, but the bucket does not exist yet
+            // Server ready, but no bucket yet
             if (
                 error.$metadata?.httpStatusCode === 404 ||
                 error.name === 'NotFound' ||
@@ -57,7 +46,7 @@ async function initializeStorage() {
                 return;
             }
 
-            // Any other error (server not started yet...): try again, or give up after the last attempt
+            // Server not ready yet: try again
             if (attempt >= MAX_ATTEMPTS) throw error;
             console.log(`S3 storage not ready yet (attempt ${attempt}/${MAX_ATTEMPTS}), retrying in 1 second...`);
             await wait(RETRY_DELAY_MS);
@@ -65,8 +54,7 @@ async function initializeStorage() {
     }
 }
 
-// Delete the stored content of the given files (S3 key = file id).
-// S3 accepts at most 1000 keys per request, so we send them in batches.
+// Delete the content of several files (S3 accepts 1000 keys per request)
 async function deleteStorageFiles(fileIds) {
     for (let offset = 0; offset < fileIds.length; offset += 1000) {
         const objects = fileIds

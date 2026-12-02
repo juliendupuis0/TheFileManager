@@ -1,10 +1,8 @@
-{{!-- "Favoris" and "Épingler" buttons of a details page.
-     Expects: url (ex. "/files/12"), isFavorite, pinned, canPin, maxPinned.
-     Each button is a small POST form: the hidden field gives the new value. --}}
+{{!-- "Favoris" and "Épingler" buttons: each is a POST form, the hidden field gives the new value --}}
 <form method="post" action="{{url}}/favorite">
   <input type="hidden" name="favorite" value="{{#if isFavorite}}false{{else}}true{{/if}}">
   <button type="submit"
-    class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 {{#if isFavorite}}border-amber-300 bg-amber-50 text-amber-800{{/if}}">
+    class="cursor-pointer inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 {{#if isFavorite}}border-amber-300 bg-amber-50 text-amber-800{{/if}}">
     <i class="ph ph-star" aria-hidden="true"></i>
     {{#if isFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{/if}}
   </button>
@@ -13,7 +11,7 @@
 <form method="post" action="{{url}}/pin">
   <input type="hidden" name="pinned" value="{{#if pinned}}false{{else}}true{{/if}}">
   <button type="submit" {{#unless canPin}}disabled title="Déjà {{maxPinned}} éléments épinglés : désépinglez-en un d’abord."{{/unless}}
-    class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 {{#if pinned}}border-blue-300 bg-blue-50 text-blue-800{{/if}}">
+    class="cursor-pointer inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 {{#if pinned}}border-blue-300 bg-blue-50 text-blue-800{{/if}}">
     <i class="ph ph-push-pin" aria-hidden="true"></i>
     {{#if pinned}}Désépingler{{else}}Épingler{{/if}}
   </button>

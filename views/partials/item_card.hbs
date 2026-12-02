@@ -1,6 +1,4 @@
-{{!-- Card of a file or a folder (built by toCard in helpers/itemCard.js).
-     Expects: id, type, isFolder, displayName, href, meta (optional), pinned,
-     removeUrl (optional: shows the "Retirer" button on a collection page) --}}
+{{!-- Card of a file or a folder (data from toCard). removeUrl shows the "Retirer" button. --}}
 <li class="flex items-center gap-3 rounded-xl border bg-white p-3 hover:border-blue-300">
   <i class="ph {{#if isFolder}}ph-folder text-violet-600{{else}}ph-file text-slate-500{{/if}} text-2xl" aria-hidden="true"></i>
   <div class="min-w-0 flex-1">
@@ -9,11 +7,11 @@
   </div>
   {{#if pinned}}<i class="ph ph-push-pin text-blue-600" aria-label="Épinglé" title="Épinglé"></i>{{/if}}
   {{#if removeUrl}}
-    {{!-- Removes the item from the collection only: the file or folder itself is kept --}}
+    {{!-- Removes the link only, the item is kept --}}
     <form method="post" action="{{removeUrl}}">
       <input type="hidden" name="type" value="{{type}}">
       <input type="hidden" name="itemId" value="{{id}}">
-      <button type="submit" class="rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50"
+      <button type="submit" class="cursor-pointer rounded-lg px-2 py-1 text-xs text-red-700 hover:bg-red-50"
         aria-label="Retirer {{displayName}} de la collection">Retirer</button>
     </form>
   {{/if}}

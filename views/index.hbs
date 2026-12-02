@@ -4,9 +4,8 @@
     <h1 class="text-2xl font-bold">Mes fichiers</h1>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="grid gap-4">
-    {{!-- Highlights: pinned items, recent items and favorites --}}
+    {{!-- Pinned items, recent items and favorites --}}
     {{#with highlights}}
       <div class="grid gap-4">
         <section class="rounded-xl border bg-white p-5" aria-labelledby="pinned-title">
@@ -61,7 +60,7 @@
       </div>
     {{/with}}
 
-    {{!-- Content of the root: folders and files that are in no folder --}}
+    {{!-- Content of the root --}}
     <section class="rounded-xl border bg-white p-5" aria-labelledby="root-title">
       <h2 id="root-title" class="text-lg font-semibold">Racine</h2>
 
@@ -84,7 +83,6 @@
       {{/unless}}{{/unless}}
     </section>
 
-    {{!-- Same forms as on a folder page; an empty parentId means "at the root" --}}
     <div class="grid gap-4 md:grid-cols-2">
       {{> folder_create_form parentId=""}}
       {{> file_upload_form parentId=""}}

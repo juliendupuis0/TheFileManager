@@ -5,9 +5,7 @@
     <p class="mt-1 text-sm text-slate-600">{{files.length}} fichier(s)</p>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="grid gap-4">
-    {{!-- On /files the user chooses the folder in a drop-down --}}
     <div>{{> file_upload_form folderOptions=folderOptions uploadError=uploadError}}</div>
 
     <div class="overflow-x-auto rounded-xl border bg-white">

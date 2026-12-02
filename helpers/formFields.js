@@ -1,18 +1,17 @@
-// Read the values sent by the HTML forms and the URL parameters.
-// Everything arrives as text (or is missing): these functions turn it into clean values.
+// Read form fields and URL parameters (they always arrive as text)
 
-// Turn a URL parameter or a form field into a positive integer, or null if invalid
+// Positive integer, or null
 function parseId(value) {
     const id = Number(value);
     return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-// A form field always arrives as a string: we remove the spaces around it
+// Text without surrounding spaces ('' if missing)
 function readText(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
-// Checkboxes: absent if none is checked, a string if one is, an array if several are
+// Checkboxes: missing, one value or an array -> array of ids
 function readIdList(value) {
     if (value === undefined) return [];
     return [].concat(value).map(parseId).filter((id) => id !== null);

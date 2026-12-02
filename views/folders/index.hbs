@@ -5,9 +5,7 @@
     <p class="mt-1 text-sm text-slate-600">{{folders.length}} dossier(s)</p>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="grid gap-4">
-    {{!-- No parentId: the new folder is created at the root --}}
     <div>{{> folder_create_form parentId="" createError=createError createName=createName}}</div>
 
     <div class="overflow-x-auto rounded-xl border bg-white">

@@ -14,7 +14,6 @@
     {{/if}}
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="mt-4 grid gap-4">
     {{!-- Récents and Favoris cannot be renamed or deleted --}}
     {{#unless isProtected}}
@@ -24,12 +23,12 @@
           <label class="sr-only" for="rename-name">Nouveau nom</label>
           <input id="rename-name" name="name" type="text" maxlength="50" required value="{{name}}"
             class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
-          <button type="submit" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">Renommer</button>
+          <button type="submit" class="cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">Renommer</button>
         </form>
-        {{!-- Only the collection is deleted, not the files and folders it contains --}}
+        {{!-- The files and folders are kept --}}
         <form method="post" action="/collections/{{collection.id}}/delete"
           onsubmit="return confirm('Supprimer cette collection ? Les fichiers et dossiers ne seront pas supprimés.');">
-          <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50">
+          <button type="submit" class="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50">
             <i class="ph ph-trash" aria-hidden="true"></i>Supprimer
           </button>
         </form>

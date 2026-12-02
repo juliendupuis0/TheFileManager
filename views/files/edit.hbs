@@ -10,13 +10,11 @@
     </h1>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="mt-4 grid gap-4">
     {{#if error}}
       <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{error}}</p>
     {{/if}}
 
-    {{!-- A classic HTML form: the browser sends name, parentId and collections to POST /files/:id --}}
     <form method="post" action="/files/{{file.id}}" class="space-y-5 rounded-xl border bg-white p-5">
       <div>
         <label for="name" class="block text-sm font-medium">Nom (avec l’extension)</label>
@@ -32,7 +30,7 @@
 
       <div>
         <label for="parentId" class="block text-sm font-medium">Dossier</label>
-        <select id="parentId" name="parentId" class="mt-1 w-full rounded-lg border px-3 py-2">
+        <select id="parentId" name="parentId" class="cursor-pointer mt-1 w-full rounded-lg border px-3 py-2">
           <option value="" {{#if isRoot}}selected{{/if}}>Racine</option>
           {{#each folderOptions}}
             <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
@@ -44,7 +42,7 @@
         <legend class="text-sm font-medium">Collections</legend>
         <div class="mt-2 flex flex-wrap gap-3">
           {{#each collectionOptions}}
-            <label class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm">
               <input type="checkbox" name="collections" value="{{id}}" {{#if checked}}checked{{/if}}>
               {{name}}
             </label>
@@ -55,7 +53,7 @@
       </fieldset>
 
       <div class="flex gap-2">
-        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Enregistrer</button>
+        <button type="submit" class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Enregistrer</button>
         <a href="/files/{{file.id}}" class="rounded-lg border px-4 py-2 hover:bg-slate-100">Annuler</a>
       </div>
     </form>

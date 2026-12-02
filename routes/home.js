@@ -6,10 +6,10 @@ const { FAVORIS_ID, RECENTS_ID, MAX_PINNED } = require("@/config/collections.js"
 const { formatDate } = require("@/helpers/formatDate.js");
 const { toCard } = require("@/helpers/itemCard.js");
 
-// Number of items shown per section on the home page (the rest via "Voir tout").
+// Items per section (the rest via "Voir tout")
 const HOME_SECTION_LIMIT = 6;
 
-// Highlights of the home page: pinned items, recent items and favorites.
+// Pinned items, recent items and favorites
 async function getHighlights() {
     const pinned = await pinnedItems();
     const pinnedCards = [
@@ -17,7 +17,7 @@ async function getHighlights() {
         ...pinned.files.map((item) => toCard({ ...item, pinned: false }, 'file')),
     ];
 
-    // Recent items: folders and files mixed, most recent first.
+    // Most recent first
     const recents = await recentItems();
     const recentCards = [
         ...recents.directories.map((item) => ({ item, type: 'folder' })),
@@ -43,7 +43,7 @@ async function getHighlights() {
     };
 }
 
-// Home page: highlights, then the content of the root (items that are in no folder)
+// Home page: highlights, then the content of the root
 router.get("/", async (req, res, next) => {
     try {
         const root = await getItemsInDirectory(null);
@@ -53,7 +53,7 @@ router.get("/", async (req, res, next) => {
             rootFiles: root.files.map((item) => toCard(item, 'file')),
         });
     } catch (error) {
-        next(error); // Sent to the error middleware (500)
+        next(error); // Error page (500)
     }
 });
 

@@ -24,17 +24,16 @@
       <a href="/folders/{{folder.id}}/edit" class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-slate-100">
         <i class="ph ph-pencil-simple" aria-hidden="true"></i>Modifier
       </a>
-      {{!-- Deleting changes data, so it is a POST form, never a simple link (GET) --}}
+      {{!-- POST, never a link: deleting changes data --}}
       <form method="post" action="/folders/{{folder.id}}/delete"
         onsubmit="return confirm('Supprimer ce dossier et tout son contenu ?');">
-        <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50">
+        <button type="submit" class="cursor-pointer inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50">
           <i class="ph ph-trash" aria-hidden="true"></i>Supprimer
         </button>
       </form>
     </div>
   </header>
 
-  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
   <div class="mt-6 grid gap-4">
     <div class="grid gap-4 md:grid-cols-2">
       <section class="rounded-xl border bg-white p-5">
@@ -87,9 +86,7 @@
     </section>
 
     <div class="grid gap-4 md:grid-cols-2">
-      {{!-- The new folder is created inside this folder --}}
       {{> folder_create_form parentId=folder.id createError=createError createName=createName}}
-      {{!-- The imported file is stored inside this folder --}}
       {{> file_upload_form parentId=folder.id}}
     </div>
   </div>
