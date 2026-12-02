@@ -14,14 +14,8 @@ module.exports = (app) => {
             }
 
             if (entry.isFile() && entry.name.endsWith('.js')) {
-                const route = require(fullPath);
-
-                if (typeof route === 'function') {
-                    app.use(route);
-                    console.log(`Loaded route: ${path.relative(routesPath, fullPath)}`);
-                } else {
-                    console.warn(`Skipping invalid route: ${fullPath}`);
-                }
+                // Each route file exports an Express router, mounted at the root
+                app.use(require(fullPath));
             }
         });
     }

@@ -27,6 +27,7 @@ const { toCard } = require('@/helpers/itemCard.js');
 const { getInvalidNameMessage } = require('@/helpers/validateName.js');
 const { toVersionRows } = require('@/helpers/versionLabels.js');
 const { toDateTimeLocal, parseDateTimeLocal } = require('@/helpers/formatDate.js');
+const { parseId, readText, readIdList } = require('@/helpers/formFields.js');
 
 // Messages shown when moveItem refuses a move (it returns { reason } instead of throwing)
 const MOVE_ERRORS = {
@@ -35,23 +36,6 @@ const MOVE_ERRORS = {
     'destination-not-found': 'Le dossier de destination n’existe pas.',
     'item-not-found': 'Ce dossier n’existe plus.',
 };
-
-// Turn a URL parameter or a form field into a positive integer, or null if invalid
-function parseId(value) {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// A form field always arrives as a string: we remove the spaces around it
-function readText(value) {
-    return typeof value === 'string' ? value.trim() : '';
-}
-
-// Checkboxes: absent if none is checked, a string if one is, an array if several are
-function readIdList(value) {
-    if (value === undefined) return [];
-    return [].concat(value).map(parseId).filter((id) => id !== null);
-}
 
 // Render the list of all folders (also used to show an error of the creation form)
 async function renderFolderList(res, extra = {}, status = 200) {

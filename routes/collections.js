@@ -18,19 +18,9 @@ const {
 } = require('@/modele/modeleCollection.js');
 const { formatDate } = require('@/helpers/formatDate.js');
 const { toCard } = require('@/helpers/itemCard.js');
+const { parseId, readText } = require('@/helpers/formFields.js');
 
 const MAX_NAME_LENGTH = 50;
-
-// Turn a URL parameter or a form field into a positive integer, or null if invalid
-function parseId(value) {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// A form field always arrives as a string: we remove the spaces around it
-function readText(value) {
-    return typeof value === 'string' ? value.trim() : '';
-}
 
 // "Récents" (computed) and "Favoris" (used by the star button) can be neither renamed nor deleted
 function isProtected(id) {
@@ -39,7 +29,7 @@ function isProtected(id) {
 
 // Check a collection name. Returns an error message, or null if the name is valid.
 // `currentId` is the collection being renamed (it may keep its own name).
-async function getInvalidNameMessage(name, currentId = null) {
+async function getInvalidCollectionNameMessage(name, currentId = null) {
     if (!name) return 'Le nom de la collection ne peut pas être vide.';
     if (name.length > MAX_NAME_LENGTH) return `Le nom doit contenir ${MAX_NAME_LENGTH} caractères ou moins.`;
     // The name is UNIQUE in the database: we check it first to show a clear message
@@ -123,7 +113,7 @@ router.get('/collections', async (req, res, next) => {
 router.post('/collections', async (req, res, next) => {
     try {
         const name = readText(req.body.name);
-        const nameError = await getInvalidNameMessage(name);
+        const nameError = await getInvalidCollectionNameMessage(name);
         if (nameError) {
             return await renderCollectionList(res, { createError: nameError, createName: name }, 400);
         }
@@ -158,7 +148,7 @@ router.post('/collections/:id', async (req, res, next) => {
         if (isProtected(id)) return res.status(403).render('error');
 
         const name = readText(req.body.name);
-        const nameError = await getInvalidNameMessage(name, id);
+        const nameError = await getInvalidCollectionNameMessage(name, id);
         if (nameError) {
             return await renderCollectionPage(res, id, { renameError: nameError, name }, 400);
         }

@@ -21,28 +21,8 @@ const { allCollections, collectionsOfFile, setFileCollections } = require('@/mod
 const { getInvalidNameMessage } = require('@/helpers/validateName.js');
 const { toVersionRows } = require('@/helpers/versionLabels.js');
 const { toDateTimeLocal, parseDateTimeLocal } = require('@/helpers/formatDate.js');
-
-// Turn a URL parameter or a form field into a positive integer, or null if invalid
-function parseId(value) {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// Full name shown to the user: "rapport.pdf" (the extension is stored apart)
-function displayName(file) {
-    return file.extension ? `${file.name}.${file.extension}` : file.name;
-}
-
-// A form field always arrives as a string: we remove the spaces around it
-function readText(value) {
-    return typeof value === 'string' ? value.trim() : '';
-}
-
-// Checkboxes: absent if none is checked, a string if one is, an array if several are
-function readIdList(value) {
-    if (value === undefined) return [];
-    return [].concat(value).map(parseId).filter((id) => id !== null);
-}
+const { parseId, readText, readIdList } = require('@/helpers/formFields.js');
+const { displayName } = require('@/helpers/itemCard.js');
 
 // Render the edit form, with the values to show in the fields
 async function renderEditForm(res, file, values, error = null) {

@@ -166,10 +166,10 @@ async function seed() {
         { directoryId: directories["Archives"], collectionId: collections["À archiver"] },
     ]);
 
-    console.log("Seed terminée : 5 dossiers, 5 fichiers, 5 collections, 10 versions, 4 éléments épinglés.");
+    console.log("Seed done: 5 folders, 5 files, 5 collections, 10 versions, 4 pinned items.");
 }
 
 seed().catch((error) => {
-    console.error("Erreur pendant la seed :", error);
+    console.error("Error during the seed:", error);
     process.exit(1);
 });

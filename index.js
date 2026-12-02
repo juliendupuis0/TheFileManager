@@ -1,65 +1,53 @@
 require('dotenv').config();
 const path = require('path');
-require("module-alias/register");
+require('module-alias/register');
 
-const express = require("express");
-const hbs = require("hbs");
+const express = require('express');
+const hbs = require('hbs');
 const fileUpload = require('express-fileupload');
 
-//Initialize our S3 bucket, if it doesn't exist, create it.
-//It doesn't depend on anything so we call it first.
-const { initializeStorage } = require("@/config/s3");
-initializeStorage().catch(error => {
-	console.error("Failed to initialize S3 storage:", error.message);
-	process.exit(1);
+// Initialize the S3 bucket (created if it does not exist).
+// It does not depend on anything else, so it is called first.
+const { initializeStorage } = require('@/config/s3');
+initializeStorage().catch((error) => {
+    console.error('Failed to initialize S3 storage:', error.message);
+    process.exit(1);
 });
 
 const app = express();
 
-//Allow the hbs files to access the public folder.
+// Serve the public folder (compiled Tailwind CSS)
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.set("view engine", "hbs");
-app.set("views", path.join(__dirname, "views"));
-hbs.registerPartials(path.join(__dirname, "views", "partials"));
+app.set('view engine', 'hbs');
+app.set('views', path.join(__dirname, 'views'));
+hbs.registerPartials(path.join(__dirname, 'views', 'partials'));
 
 // Make formatDate usable in every view: {{formatDate file.date}}
-const { formatDate } = require("@/helpers/formatDate");
-hbs.registerHelper("formatDate", formatDate);
+const { formatDate } = require('@/helpers/formatDate');
+hbs.registerHelper('formatDate', formatDate);
 
 // Read HTML form fields (method="post") into req.body
 app.use(express.urlencoded({ extended: true }));
 // Read the files sent by the import form (enctype="multipart/form-data") into req.files
 app.use(fileUpload());
 
-//Load the routes.
+// Load every file of the routes folder
 require('@/config/loadRoutes')(app);
 
-//|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|
-//|   _____ ____  ____   ___  ____  ____    |
-//|  | ____|  _ \|  _ \ / _ \|  _ \/ ___|   |
-//|  |  _| | |_) | |_) | | | | |_) \___ \   |
-//|  | |___|  _ <|  _ <| |_| |  _ < ___) |  |
-//|  |_____|_| \_\_| \_\\___/|_| \_\____/   |
-//|_________________________________________|
+// Errors: no route matched the URL -> 404 page
 app.use((req, res, next) => {
-	res.status(404).render("404");
+    res.status(404).render('404');
 });
 
+// Errors: a route called next(error) -> 500 page, details in the terminal
 app.use((err, req, res, next) => {
-	console.error(`Erreur sur ${req.method} ${req.originalUrl} :`, err);
-	// Every page gets a readable HTML error page
-	res.status(500).render("error");
+    console.error(`Error on ${req.method} ${req.originalUrl}:`, err);
+    res.status(500).render('error');
 });
 
-//|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|
-//|   _     ___ ____ _____ _____ _   _   |
-//|  | |   |_ _/ ___|_   _| ____| \ | |  |
-//|  | |    | |\___ \ | | |  _| |  \| |  |
-//|  | |___ | | ___) || | | |___| |\  |  |
-//|  |_____|___|____/ |_| |_____|_| \_|  |
-//|______________________________________|
-const PORT = process.env.SERVER_PORT ?? 4000;
+// Start the server (port 3000 by default, like in .env.example)
+const PORT = process.env.SERVER_PORT ?? 3000;
 app.listen(PORT, () => {
-	console.log(`App is up and running on http://localhost:${PORT}`)
-})
+    console.log(`App is up and running on http://localhost:${PORT}`);
+});

@@ -10,12 +10,7 @@ const {
     supprCollectionToFile,
     supprCollectionToDirectory,
 } = require('@/modele/modeleCollection.js');
-
-// Turn the :id URL parameter into a positive integer, or null if invalid
-function parseId(value) {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
+const { parseId } = require('@/helpers/formFields.js');
 
 // The same 2 actions exist for files and folders: we declare them once for each.
 //   urlPrefix : start of the URL ("/files/12", "/folders/3")
