@@ -8,7 +8,7 @@ const fileUpload = require('express-fileupload');
 
 //Initialize our S3 bucket, if it doesn't exist, create it.
 //It doesn't depend on anything so we call it first.
-const { s3, initializeStorage } = require("@/config/s3");
+const { initializeStorage } = require("@/config/s3");
 initializeStorage().catch(error => {
 	console.error("Failed to initialize S3 storage:", error.message);
 	process.exit(1);
