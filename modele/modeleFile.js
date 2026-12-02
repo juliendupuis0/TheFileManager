@@ -1,22 +1,20 @@
+// Model of files (and of the actions shared by files and folders: rename, move, pin, delete).
+// A model is the only place where we query the database with Drizzle:
+// routes call these functions and never write SQL themselves.
 const { asc, count, desc, eq, inArray, isNull } = require('drizzle-orm');
 const db = require('@/database/db.js');
 const {
     file,
     directory,
-    collection,
     fileCollections,
     directoryCollections,
     versions,
 } = require('@/database/schema.js');
 const { MAX_PINNED } = require('@/config/collections.js');
 
-//_________________________________________________accesseurs_______________________________________________________
+//_________________________________________________read_______________________________________________________
 
-async function allFiles() {
-    return db.select().from(file);
-}
-
-// Tous les fichiers, triés par nom, avec le nom de leur dossier (null à la racine).
+// All files sorted by name, with the name of their folder (null at the root)
 async function allFilesWithParent() {
     return db
         .select({
@@ -33,19 +31,20 @@ async function allFilesWithParent() {
         .orderBy(asc(file.name));
 }
 
+// Like every Drizzle select, returns an array: [file] or [] if not found
 async function fileById(id) {
-    const [found] = await db.select().from(file).where(eq(file.id, id)).limit(1);
-    return found ?? null;
+    return db.select().from(file).where(eq(file.id, id)).limit(1);
 }
 
-// Nombre d'éléments épinglés, fichiers et dossiers confondus.
+// Number of pinned items, files and folders together.
+// `execute` is db, or a transaction (tx) when called inside one.
 async function countPinned(execute = db) {
     const [{ files }] = await execute.select({ files: count() }).from(file).where(eq(file.pinned, true));
     const [{ folders }] = await execute.select({ folders: count() }).from(directory).where(eq(directory.pinned, true));
     return files + folders;
 }
 
-// Fichiers et dossiers épinglés (MAX_PINNED au plus), triés par nom.
+// Pinned files and folders (MAX_PINNED at most), sorted by name
 async function pinnedItems() {
     const files = await db
         .select({ id: file.id, name: file.name, extension: file.extension, parentId: file.parentId })
@@ -60,22 +59,7 @@ async function pinnedItems() {
     return { files, directories };
 }
 
-async function createFolder(name, parentId) {
-    return db.transaction(async (tx) => {
-        const [createdFolder] = await tx
-            .insert(directory)
-            .values({ name, parentId })
-            .returning({ id: directory.id });
-
-        await tx.insert(versions).values({
-            type: 'creation',
-            directoryId: createdFolder.id,
-        });
-
-        return createdFolder;
-    });
-}
-
+// Files and folders directly inside a folder (directoryId = null for the root), sorted by name
 async function getItemsInDirectory(directoryId) {
     const fileParent = directoryId === null
         ? isNull(file.parentId)
@@ -84,20 +68,12 @@ async function getItemsInDirectory(directoryId) {
         ? isNull(directory.parentId)
         : eq(directory.parentId, Number(directoryId));
 
-    const files = await db.select().from(file).where(fileParent);
-    const directories = await db.select().from(directory).where(directoryParent);
+    const files = await db.select().from(file).where(fileParent).orderBy(asc(file.name));
+    const directories = await db.select().from(directory).where(directoryParent).orderBy(asc(directory.name));
     return { files, directories };
 }
 
-async function getDirectoryParentId(directoryId) {
-    const [currentDirectory] = await db
-        .select({ parentId: directory.parentId })
-        .from(directory)
-        .where(eq(directory.id, Number(directoryId)))
-        .limit(1);
-    return currentDirectory?.parentId ?? null;
-}
-
+// Version history of a file or a folder, most recent first
 async function getItemVersions(id, type) {
     const itemIdColumn = type === 'folder' ? versions.directoryId : versions.fileId;
     return db
@@ -111,6 +87,12 @@ async function getItemVersions(id, type) {
         .orderBy(desc(versions.date), desc(versions.id));
 }
 
+//_________________________________________________internal helpers_______________________________________________________
+
+// Check that a folder can be moved into `destinationId` (null = root).
+// Walks up from the destination to the root: if we meet the folder itself,
+// the move would put the folder inside its own sub-folder (a loop).
+// Returns an error code, or null if the move is allowed.
 async function getFolderMoveError(tx, folderId, destinationId) {
     if (destinationId === folderId) return 'self-drop';
 
@@ -134,6 +116,7 @@ async function getFolderMoveError(tx, folderId, destinationId) {
     return null;
 }
 
+// Ids of a folder and of all its sub-folders, at any depth (breadth-first walk)
 async function getFolderTreeIds(tx, rootId) {
     const ids = [rootId];
     for (let index = 0; index < ids.length; index += 1) {
@@ -146,25 +129,58 @@ async function getFolderTreeIds(tx, rootId) {
     return ids;
 }
 
-async function directoryFiles(dir) {
-    return db.select().from(file).innerJoin(directory, eq(file.parentId, directory.id)).where(eq(file.parentId, dir));
+//_________________________________________________create_______________________________________________________
+
+// Create a folder and its "creation" version in one transaction
+async function createFolder(name, parentId) {
+    return db.transaction(async (tx) => {
+        const [createdFolder] = await tx
+            .insert(directory)
+            .values({ name, parentId })
+            .returning({ id: directory.id });
+
+        await tx.insert(versions).values({
+            type: 'creation',
+            directoryId: createdFolder.id,
+        });
+
+        return createdFolder;
+    });
 }
 
-async function collectionFile(col) {
-    return db.select().from(file).innerJoin(fileCollections, eq(file.id, fileCollections.fileId)).innerJoin(collection, eq(fileCollections.collectionId,
-        collection.id)).where(eq(collection.id, col));
+// Create a file row and its "creation" version, then store its content with
+// `storeContent(id)` (sends it to S3). Everything is in one transaction: if storing
+// the content fails, the row and the version are cancelled too.
+async function importFile(name, extension, parentId, storeContent) {
+    return db.transaction(async (tx) => {
+        const [created] = await tx
+            .insert(file)
+            .values({ name, extension, parentId })
+            .returning({ id: file.id });
+        await tx.insert(versions).values({ type: 'creation', fileId: created.id });
+        await storeContent(created.id);
+        return created;
+    });
 }
 
+//_________________________________________________update_______________________________________________________
 
-//_________________________________________________modificateurs_______________________________________________________
-
+// Rename a file (name + extension) or a folder, and record a "renommage" version.
+// Returns the updated rows: an empty array means the item does not exist.
 async function changeName(id, newName, type = 'file', extension) {
     if (type === 'folder') {
-        return db
-            .update(directory)
-            .set({ name: newName })
-            .where(eq(directory.id, id))
-            .returning({ id: directory.id });
+        return db.transaction(async (tx) => {
+            const updated = await tx
+                .update(directory)
+                .set({ name: newName })
+                .where(eq(directory.id, id))
+                .returning({ id: directory.id });
+
+            if (updated.length > 0) {
+                await tx.insert(versions).values({ type: 'renommage', directoryId: id });
+            }
+            return updated;
+        });
     }
 
     const values = { name: newName };
@@ -184,16 +200,9 @@ async function changeName(id, newName, type = 'file', extension) {
     });
 }
 
-async function changeExtention(id, newExtention) {
-    return db.update(file).set({ extension: newExtention }).where(eq(file.id, id));
-}
-
-async function changeRoute(id, newRoute) {
-    return db.update(file).set({ parentId: newRoute }).where(eq(file.id, id));
-}
-
-//_________________________________________________deplacement_______________________________________________________
-
+// Move a file or a folder into `parentId` (null = root) and record a "deplacement" version.
+// Does not throw for a refused move: returns { reason: '...' } so the route can show a message,
+// or { moved: true } when it worked.
 async function moveItem(id, type, parentId) {
     return db.transaction(async (tx) => {
         const isFolder = type === 'folder';
@@ -232,9 +241,7 @@ async function moveItem(id, type, parentId) {
     });
 }
 
-//_________________________________________________epingles_______________________________________________________
-
-// Épingle ou désépingle un fichier ou un dossier, dans la limite de MAX_PINNED.
+// Pin or unpin a file or a folder. Refuses a pin above MAX_PINNED: returns { reason: 'pin-limit' }.
 async function setPinned(id, type, pinned) {
     return db.transaction(async (tx) => {
         const isFolder = type === 'folder';
@@ -250,6 +257,7 @@ async function setPinned(id, type, pinned) {
         if (!item) return { reason: 'item-not-found' };
         if (item.pinned === pinned) return { pinned };
 
+        // Counted with `tx`: in the same transaction as the update below
         if (pinned && await countPinned(tx) >= MAX_PINNED) {
             return { reason: 'pin-limit' };
         }
@@ -259,8 +267,12 @@ async function setPinned(id, type, pinned) {
     });
 }
 
-//_________________________________________________destructeurs_______________________________________________________
+//_________________________________________________delete_______________________________________________________
 
+// Delete a file, or a folder with all its content (sub-folders and files at any depth).
+// Also deletes their versions and collection links, then calls
+// `deleteStorageFiles(fileIds)` to delete the contents in S3.
+// Returns null if the item does not exist.
 async function deleteItem(id, type, deleteStorageFiles) {
     if (type !== 'file' && type !== 'folder') {
         throw new Error('Invalid item type.');
@@ -294,6 +306,7 @@ async function deleteItem(id, type, deleteStorageFiles) {
             fileIds = [id];
         }
 
+        // Links and versions first: they point to the files and folders (foreign keys)
         if (fileIds.length > 0) {
             await tx.delete(fileCollections).where(inArray(fileCollections.fileId, fileIds));
             await tx.delete(versions).where(inArray(versions.fileId, fileIds));
@@ -303,48 +316,29 @@ async function deleteItem(id, type, deleteStorageFiles) {
         if (directoryIds.length > 0) {
             await tx.delete(directoryCollections).where(inArray(directoryCollections.directoryId, directoryIds));
             await tx.delete(versions).where(inArray(versions.directoryId, directoryIds));
+            // Deepest folders first, so a parent is never deleted before its children
             for (const directoryId of directoryIds.reverse()) {
                 await tx.delete(directory).where(eq(directory.id, directoryId));
             }
         }
 
+        // Last step: if S3 fails, the whole transaction is cancelled
         await deleteStorageFiles(fileIds);
         return { deletedFiles: fileIds.length, deletedFolders: directoryIds.length };
     });
 }
 
-async function deleteFile(id) {
-    await db.delete(fileCollections).where(eq(fileCollections.fileId, id));
-    await db.delete(versions).where(eq(versions.fileId, id));
-    return db.delete(file).where(eq(file.id, id));
-}
-
-
-//_________________________________________________constructeurs_______________________________________________________
-
-async function newFile(name, extension, route, execute = db) {
-    return execute.insert(file).values({ name, extension, parentId: route }).returning({ id: file.id });
-}
-
-
 module.exports = {
-    allFiles,
     allFilesWithParent,
     fileById,
     countPinned,
     pinnedItems,
-    setPinned,
-    createFolder,
     getItemsInDirectory,
-    getDirectoryParentId,
-    changeName,
     getItemVersions,
+    createFolder,
+    importFile,
+    changeName,
     moveItem,
+    setPinned,
     deleteItem,
-    directoryFiles,
-    collectionFile,
-    newFile,
-    changeExtention,
-    changeRoute,
-    deleteFile,
 };

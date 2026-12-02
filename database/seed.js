@@ -1,11 +1,11 @@
-// database/seed.js : remplit la base avec des données de test.
-// Lancer depuis la RACINE du projet : npm run seed-db
+// database/seed.js: fills the database with test data.
+// Run from the ROOT of the project: npm run seed-db
 //
-// Les id sont en autoIncrement : on les récupère avec .returning(),
-// sauf pour les collections spéciales "Récents" et "Favoris" (ids fixes).
+// Ids are autoIncrement: we get them back with .returning(),
+// except for the special collections "Récents" and "Favoris" (fixed ids).
 //
-// ATTENTION : le script VIDE les tables avant de les remplir.
-// À utiliser uniquement sur ta base de développement.
+// WARNING: the script EMPTIES the tables before filling them.
+// Only use it on your development database.
 
 const db = require("./db");
 const {
@@ -26,8 +26,8 @@ const {
 
 const bucket = process.env.S3_BUCKET;
 
-// Vide le bucket S3 : les fichiers sont stockés sous la clé = id du fichier,
-// les anciens objets ne correspondraient plus à rien après la seed.
+// Empty the S3 bucket: files are stored under the key = file id,
+// so old objects would no longer match anything after the seed.
 async function emptyBucket() {
     let token;
     do {
@@ -40,15 +40,19 @@ async function emptyBucket() {
     } while (token);
 }
 
-// Date il y a n jours (pour avoir des dates de versions différentes)
+// Date n days ago (to get different version dates)
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
-// Transforme un tableau de lignes en objet { nom: id } pour retrouver un id par son nom
+// Turn an array of rows into an object { name: id } to find an id by its name
 const idsByName = (rows) => Object.fromEntries(rows.map((r) => [r.name, r.id]));
 
 async function seed() {
-    // 1) On vide les tables : d'abord celles qui ont des clés étrangères,
-    //    ensuite les tables parentes. (Pas de .where() ici : c'est voulu.)
+    // 0) Connect to S3 first (waits for it if it is still starting, and creates the bucket).
+    //    If S3 is not reachable, the seed stops here, before the tables are emptied.
+    await initializeStorage();
+
+    // 1) Empty the tables: first those with foreign keys,
+    //    then the parent tables. (No .where() here: on purpose.)
     await db.delete(fileCollections);
     await db.delete(directoryCollections);
     await db.delete(versions);
@@ -56,12 +60,11 @@ async function seed() {
     await db.delete(collection);
     await db.delete(directory);
 
-    // Le stockage S3 est vidé aussi (le bucket est créé s'il n'existe pas).
-    await initializeStorage();
+    // The S3 storage is emptied too
     await emptyBucket();
 
-    // 2) Les 5 dossiers : 3 à la racine, 2 sous-dossiers.
-    //    2 dossiers épinglés : Documents et Projets.
+    // 2) The 5 folders: 3 at the root, 2 sub-folders.
+    //    2 pinned folders: Documents and Projets.
     const rootDirectories = idsByName(
         await db
             .insert(directory)
@@ -83,9 +86,9 @@ async function seed() {
     );
     const directories = { ...rootDirectories, ...childDirectories };
 
-    // 3) Les 5 collections : 2 spéciales (ids fixes 1 et 2) + 3 classiques (ids générés).
-    //    Les ids 1 et 2 sont réservés à "Récents" et "Favoris" : le modèle
-    //    refuse de les supprimer (voir PROTECTED_COLLECTION_IDS).
+    // 3) The 5 collections: 2 special ones (fixed ids 1 and 2) + 3 normal ones (generated ids).
+    //    Ids 1 and 2 are reserved for "Récents" and "Favoris": the model
+    //    refuses to rename or delete them (see config/collections.js).
     await db.insert(collection).values([
         { id: RECENTS_ID, name: "Récents" },
         { id: FAVORIS_ID, name: "Favoris" },
@@ -100,7 +103,7 @@ async function seed() {
     collections["Favoris"] = FAVORIS_ID;
 
 
-    // 4) Les 5 fichiers. 2 fichiers épinglés : rapport et photo-vacances.
+    // 4) The 5 files. 2 pinned files: rapport and photo-vacances.
     const files = idsByName(
         await db
             .insert(file)
@@ -114,7 +117,7 @@ async function seed() {
             .returning(),
     );
 
-    //    Chaque fichier reçoit un petit contenu texte dans S3 pour pouvoir être téléchargé.
+    //    Each file gets a small text content in S3 so it can be downloaded.
     for (const [name, id] of Object.entries(files)) {
         await s3.send(new PutObjectCommand({
             Bucket: bucket,
@@ -124,30 +127,30 @@ async function seed() {
         }));
     }
 
-    // 5) Les 10 versions
-    //    - un file OU un directory par version (l'autre colonne reste vide)
-    //    - plusieurs versions sur un même file : rapport (x3), budget (x2)
-    //    - plusieurs versions sur un même directory : Projets (x2)
+    // 5) The 10 versions
+    //    - one file OR one directory per version (the other column stays empty)
+    //    - several versions of the same file: rapport (x3), budget (x2)
+    //    - several versions of the same directory: Projets (x2)
     await db.insert(versions).values([
-        // rapport : 3 versions
+        // rapport: 3 versions
         { type: "creation", fileId: files["rapport"], date: daysAgo(30) },
         { type: "modification", fileId: files["rapport"], date: daysAgo(20) },
         { type: "modification", fileId: files["rapport"], date: daysAgo(5) },
-        // budget : 2 versions
+        // budget: 2 versions
         { type: "creation", fileId: files["budget"], date: daysAgo(15) },
         { type: "renommage", fileId: files["budget"], date: daysAgo(2) },
-        // photo-vacances : 1 version
+        // photo-vacances: 1 version
         { type: "creation", fileId: files["photo-vacances"], date: daysAgo(10) },
-        // Projets : 2 versions
+        // Projets: 2 versions
         { type: "creation", directoryId: directories["Projets"], date: daysAgo(25) },
         { type: "renommage", directoryId: directories["Projets"], date: daysAgo(3) },
-        // Documents : 1 version
+        // Documents: 1 version
         { type: "creation", directoryId: directories["Documents"], date: daysAgo(40) },
-        // Images : 1 version
+        // Images: 1 version
         { type: "creation", directoryId: directories["Images"], date: daysAgo(12) },
     ]);
 
-    // 6) Les tables de liaison.
+    // 6) The link tables (file <-> collection, folder <-> collection).
     await db.insert(fileCollections).values([
         { fileId: files["rapport"], collectionId: collections["Travail"] },
         { fileId: files["budget"], collectionId: collections["Travail"] },

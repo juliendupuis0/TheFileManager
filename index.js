@@ -4,7 +4,6 @@ require("module-alias/register");
 
 const express = require("express");
 const hbs = require("hbs");
-const bodyParser = require('body-parser');
 const fileUpload = require('express-fileupload');
 const authMiddleware = require('@/middleware/auth');
 
@@ -25,10 +24,13 @@ app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "views"));
 hbs.registerPartials(path.join(__dirname, "views", "partials"));
 
-//We can limit req sizes.
-//app.use(bodyParser.json({ limit: '10mb' }));
-app.use(express.json());
-app.use(bodyParser.json());
+// Make formatDate usable in every view: {{formatDate file.date}}
+const { formatDate } = require("@/helpers/formatDate");
+hbs.registerHelper("formatDate", formatDate);
+
+// Read HTML form fields (method="post") into req.body
+app.use(express.urlencoded({ extended: true }));
+// Read the files sent by the import form (enctype="multipart/form-data") into req.files
 app.use(fileUpload());
 app.use(authMiddleware);
 
@@ -48,9 +50,8 @@ app.use((req, res, next) => {
 
 app.use((err, req, res, next) => {
 	console.error(`Erreur sur ${req.method} ${req.originalUrl} :`, err);
-	res.status(500).json({
-		message: "Erreur interne du serveur."
-	});
+	// Every page gets a readable HTML error page
+	res.status(500).render("error");
 });
 
 //|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|

@@ -1,18 +1,17 @@
-// Met un fichier ou un dossier au format attendu par le partial item_card.
-//   item      : ligne de la base (id, name, extension pour un fichier, pinned…)
-//   type      : 'file' ou 'folder'
-//   meta      : petite ligne de texte sous le nom (optionnelle)
-//   removable : affiche le bouton « Retirer » (pages de collection)
-function toCard(item, type, meta = null, removable = false) {
+// Put a file or a folder in the format expected by the item_card partial.
+//   item : row from the database (id, name, extension for a file, pinned...)
+//   type : 'file' or 'folder'
+//   meta : small line of text under the name (optional)
+function toCard(item, type, meta = null) {
     return {
         id: item.id,
         type,
         isFolder: type === 'folder',
         displayName: type === 'file' && item.extension ? `${item.name}.${item.extension}` : item.name,
-        href: `/details/${type}/${item.id}`,
+        // Each card opens the details page of the file or the folder
+        href: type === 'folder' ? `/folders/${item.id}` : `/files/${item.id}`,
         pinned: item.pinned,
         meta,
-        removable,
     };
 }
 
