@@ -5,7 +5,6 @@ require("module-alias/register");
 const express = require("express");
 const hbs = require("hbs");
 const fileUpload = require('express-fileupload');
-const authMiddleware = require('@/middleware/auth');
 
 //Initialize our S3 bucket, if it doesn't exist, create it.
 //It doesn't depend on anything so we call it first.
@@ -32,7 +31,6 @@ hbs.registerHelper("formatDate", formatDate);
 app.use(express.urlencoded({ extended: true }));
 // Read the files sent by the import form (enctype="multipart/form-data") into req.files
 app.use(fileUpload());
-app.use(authMiddleware);
 
 //Load the routes.
 require('@/config/loadRoutes')(app);
