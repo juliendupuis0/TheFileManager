@@ -29,32 +29,36 @@
 
 ## Entités
 
-- files
-- directory
-- collections
-- versions
+- **Entité A** : file (fichier)
+- **Entité B** : directory (dossier)
+- collection
+- versions (historique : création, modification de la date, renommage, déplacement)
 
 ## Relations
 
-- Files n -> 1 Directory
-- Versions n -> 1 Files
-- Files n -> n Collections
-- Directory n -> n Collections
+- File n -> 1 Directory (le dossier qui contient le fichier)
+- Directory n -> 1 Directory (un dossier peut être dans un autre dossier)
+- Versions n -> 1 File
 - Versions n -> 1 Directory
-
+- File n -> n Collection
+- Directory n -> n Collection
 
 ## Entités gérables
 
-### Files
+### File
 - id
 - name
 - extension
 - date
- 
+- pinned
+- parentId (dossier)
+
 ### Directory
 - id
 - name
 - date
+- pinned
+- parentId (dossier parent)
 
 ## La mise en avant
 - Épinglé : cela peut être un fichier ou un dossier, avec un maximum de 5 éléments à la fois affiché sur la page d'accueil
@@ -67,7 +71,7 @@
 - 5 dossiers
 - 5 collections : "Récents" et "Favoris" sont spéciales (ni renommables ni supprimables) et 3 collections classiques
 > "Favoris" contient 2 fichiers et 1 dossier ; "Récents" est calculée à partir des versions
-- 10 versions pour que plusieurs versions soient lié à un même fichier ou dossier
+- 10 versions, pour que plusieurs versions soient liées à un même fichier ou dossier
 - 2 fichiers et 2 dossiers épinglés
 
 

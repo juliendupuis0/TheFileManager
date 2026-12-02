@@ -4,7 +4,7 @@
 
 The File Manager est un gestionnaire de fichiers utilisable depuis un navigateur.
 Il permet de créer des dossiers (et des sous-dossiers), d'importer des fichiers, de les télécharger, de les renommer, de les déplacer et de les supprimer.
-Chaque création, renommage ou déplacement est enregistré dans un historique de versions.
+Chaque création, changement de date, renommage ou déplacement est enregistré dans un historique de versions.
 Les fichiers et les dossiers peuvent être rangés dans des collections, prédéfinies ou créées par l'utilisateur.
 Deux collections sont prédéfinies et mises en avant sur l'accueil : « Récents » (remplie automatiquement) et « Favoris » (remplie par l'utilisateur).
 On peut aussi épingler jusqu'à 5 fichiers ou dossiers, affichés en haut de l'accueil.
