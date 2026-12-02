@@ -1,6 +1,7 @@
-const { eq, and, gte } = require("drizzle-orm");
+const { asc, eq } = require("drizzle-orm");
+const { alias } = require("drizzle-orm/sqlite-core");
 const db = require("@/database/db.js");
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require("@/database/schema.js");
+const { file, directory, directoryCollections, versions } = require("@/database/schema.js");
 
 //_________________________________________________accesseurs_______________________________________________________
 
@@ -8,22 +9,34 @@ async function allDirectories() {
    return await db.select().from(directory);
 }
 
+// Tous les dossiers, triés par nom, avec le nom de leur dossier parent (null à la racine).
+async function allDirectoriesWithParent() {
+   const parent = alias(directory, "parent");
+   return await db.select({
+         id : directory.id,
+         name : directory.name,
+         date : directory.date,
+         pinned : directory.pinned,
+         parentId : directory.parentId,
+         parentName : parent.name,
+      })
+      .from(directory)
+      .leftJoin(parent, eq(directory.parentId, parent.id))
+      .orderBy(asc(directory.name));
+}
+
 async function directoryById(id) {
-   return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId }).from(directory).where(eq(directory.id,id)).limit(1);
+   return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId, date : directory.date, pinned : directory.pinned }).from(directory).where(eq(directory.id,id)).limit(1);
 }
 
 async function allDirectoryFiles(id) {
-    return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId })
-  .from(directory)
-  .innerJoin(file,eq(file.parentId,directory.id))
-  .where(eq(file.id,id));
+   return await db.select().from(file).where(eq(file.parentId,id));
 }
 
 async function allDirectoryDir(id) {
    return await db.select({id : directory.id, name : directory.name, parentId : directory.parentId })
   .from(directory)
-  .innerJoin(directory,eq(directory.parentId,directory.id))
-  .where(eq(directory.id,id));
+  .where(eq(directory.parentId,id));
 }
 
 //_________________________________________________modifier_______________________________________________________
@@ -56,6 +69,7 @@ async function supprDirectory(id) {
 
 module.exports = {
     allDirectories,
+    allDirectoriesWithParent,
     directoryById,
     allDirectoryFiles,
     allDirectoryDir,
@@ -65,4 +79,3 @@ module.exports = {
     supprDirectory,
     updateDirectoryDate
 };
-

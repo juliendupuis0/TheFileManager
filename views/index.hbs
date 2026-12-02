@@ -6,6 +6,61 @@
     </h1>
   </header>
 
+  {{!-- Mise en avant : seulement sur l'accueil, pas dans les sous-dossiers --}}
+  {{#with highlights}}
+    <div class="mb-6 grid gap-4">
+      <section class="rounded-xl border bg-white p-5" aria-labelledby="pinned-title">
+        <header class="mb-3 flex items-baseline justify-between gap-2">
+          <h2 id="pinned-title" class="flex items-center gap-2 text-lg font-semibold">
+            <i class="ph ph-push-pin text-blue-600" aria-hidden="true"></i>Épinglés
+          </h2>
+          <span class="text-xs text-slate-500">{{pinned.length}} / {{maxPinned}}</span>
+        </header>
+        {{#if pinned.length}}
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {{#each pinned}}{{> item_card}}{{/each}}
+          </ul>
+        {{else}}
+          <p class="text-sm text-slate-500">Aucun élément épinglé. Épinglez un fichier ou un dossier depuis sa page de détail.</p>
+        {{/if}}
+      </section>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="rounded-xl border bg-white p-5" aria-labelledby="recents-title">
+          <header class="mb-3 flex items-baseline justify-between gap-2">
+            <h2 id="recents-title" class="flex items-center gap-2 text-lg font-semibold">
+              <i class="ph ph-clock-counter-clockwise text-blue-600" aria-hidden="true"></i>Récents
+            </h2>
+            <a href="{{recentsUrl}}" class="text-sm text-blue-700 hover:underline">Voir tout ({{recentsTotal}})</a>
+          </header>
+          {{#if recents.length}}
+            <ul class="grid gap-2">
+              {{#each recents}}{{> item_card}}{{/each}}
+            </ul>
+          {{else}}
+            <p class="text-sm text-slate-500">Aucune activité ces 7 derniers jours.</p>
+          {{/if}}
+        </section>
+
+        <section class="rounded-xl border bg-white p-5" aria-labelledby="favorites-title">
+          <header class="mb-3 flex items-baseline justify-between gap-2">
+            <h2 id="favorites-title" class="flex items-center gap-2 text-lg font-semibold">
+              <i class="ph ph-star text-amber-500" aria-hidden="true"></i>Favoris
+            </h2>
+            <a href="{{favoritesUrl}}" class="text-sm text-blue-700 hover:underline">Voir tout ({{favoritesTotal}})</a>
+          </header>
+          {{#if favorites.length}}
+            <ul class="grid gap-2">
+              {{#each favorites}}{{> item_card}}{{/each}}
+            </ul>
+          {{else}}
+            <p class="text-sm text-slate-500">Aucun favori. Ajoutez-en avec l’étoile sur la page de détail d’un élément.</p>
+          {{/if}}
+        </section>
+      </div>
+    </div>
+  {{/with}}
+
   <div id="browser-layout" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <section id="folder-container" class="flex flex-col gap-6 rounded-xl border bg-slate-50 p-5 transition-colors data-[dragging=true]:border-blue-500 data-[dragging=true]:bg-blue-50" data-dragging="false">
       <header class="space-y-2">
@@ -28,6 +83,9 @@
     <aside id="version-viewer" class="rounded-xl border bg-white p-5">
       <p class="text-xs font-semibold uppercase text-blue-700">Propriétés</p>
       <h2 id="version-item-name" class="mt-1 truncate text-lg font-semibold">Sélectionnez un élément</h2>
+      <a id="version-details-link" class="mt-2 inline-flex items-center gap-1 text-sm text-blue-700 hover:underline" href="#" hidden>
+        <i class="ph ph-info" aria-hidden="true"></i>Voir le détail
+      </a>
 
       <section class="mt-6 rounded-xl border border-dashed p-4 text-sm text-slate-500">
         <p id="version-item-type" class="font-medium text-slate-700"></p>

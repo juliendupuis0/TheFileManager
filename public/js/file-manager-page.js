@@ -24,6 +24,7 @@ function initializeDirectoryPage() {
         deleteConfirmationButton: document.getElementById('delete-confirmation-button'),
         versionItemName: document.getElementById('version-item-name'),
         versionItemType: document.getElementById('version-item-type'),
+        versionDetailsLink: document.getElementById('version-details-link'),
         versionState: document.getElementById('version-state'),
         versionsList: document.getElementById('versions-list'),
         contextMenu: document.getElementById('item-context-menu'),

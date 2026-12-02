@@ -12,6 +12,7 @@ const directory = sqliteTable("directory", {
     date: integer("date", { mode: "timestamp" })
         .notNull()
         .$defaultFn(() => new Date()),
+    pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
 });
 
 const collection = sqliteTable("collection", {
@@ -26,6 +27,7 @@ const file = sqliteTable("file", {
     date: integer("date", { mode: "timestamp" })
         .$defaultFn(() => new Date()),
     parentId: integer("parentId").references(() => directory.id),
+    pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
 });
 
 const versions = sqliteTable("versions", {
