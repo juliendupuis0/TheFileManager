@@ -1,0 +1,52 @@
+<main class="mx-auto max-w-5xl p-6">
+  <header class="mb-6">
+    <p class="text-xs font-semibold uppercase text-blue-700">Gestionnaire de fichiers</p>
+    <h1 class="text-2xl font-bold">Tous les fichiers</h1>
+    <p class="mt-1 text-sm text-slate-600">{{files.length}} fichier(s)</p>
+  </header>
+
+  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
+  <div class="grid gap-4">
+    {{!-- On /files the user chooses the folder in a drop-down --}}
+    <div>{{> file_upload_form folderOptions=folderOptions uploadError=uploadError}}</div>
+
+    <div class="overflow-x-auto rounded-xl border bg-white">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Nom</th>
+            <th class="px-4 py-3 font-semibold">Emplacement</th>
+            <th class="px-4 py-3 font-semibold">Créé le</th>
+            <th class="px-4 py-3 font-semibold"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">
+          {{#each files}}
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                <a href="/files/{{id}}" class="inline-flex items-center gap-2 font-medium hover:underline">
+                  <i class="ph ph-file text-slate-500" aria-hidden="true"></i>
+                  <span class="break-all">{{displayName}}</span>
+                  {{#if pinned}}<i class="ph ph-push-pin text-blue-600" aria-label="Épinglé" title="Épinglé"></i>{{/if}}
+                </a>
+              </td>
+              <td class="px-4 py-3">
+                {{#if parentId}}
+                  <a href="/folders/{{parentId}}" class="text-blue-700 hover:underline">{{parentName}}</a>
+                {{else}}
+                  <span class="text-slate-500">Racine</span>
+                {{/if}}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{#if date}}{{formatDate date}}{{else}}—{{/if}}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right">
+                <a href="/files/{{id}}/download" class="rounded-lg px-2 py-1 text-blue-700 hover:bg-blue-50">Télécharger</a>
+              </td>
+            </tr>
+          {{else}}
+            <tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Aucun fichier pour le moment.</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>

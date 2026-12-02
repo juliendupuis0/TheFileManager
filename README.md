@@ -89,19 +89,19 @@ Aucun : l'application n'a pas de connexion.
 | F1 | Formulaire « Importer un fichier » sur `/files` (choix du dossier), sur `/folders/:id` et sur `/` |
 | F2 | `/files` |
 | F3 | `/files/:id` : informations, dossier, collections, historique des versions, téléchargement |
-| F4 | `/files/:id/edit` : nom avec l'extension, dossier (relation 1-N) et collections (relation N-N) |
+| F4 | `/files/:id/edit` : nom avec l'extension, date de création, dossier (relation 1-N) et collections (relation N-N) ; l'épinglage se modifie avec le bouton « Épingler » de `/files/:id` |
 | F5 | Bouton « Supprimer » sur `/files/:id` (supprime aussi le contenu dans S3) |
 | F6 | Formulaire « Nouveau dossier » sur `/folders`, sur `/folders/:id` (sous-dossier) et sur `/` |
 | F7 | `/folders` |
 | F8 | `/folders/:id` : informations, dossier parent, collections, historique des versions, sous-dossiers et fichiers |
-| F9 | `/folders/:id/edit` : nom, dossier parent (relation 1-N) et collections (relation N-N) |
+| F9 | `/folders/:id/edit` : nom, date de création, dossier parent (relation 1-N) et collections (relation N-N) ; l'épinglage se modifie avec le bouton « Épingler » de `/folders/:id` |
 | F10 | Bouton « Supprimer » sur `/folders/:id` (supprime le dossier et tout son contenu) |
 | F11 | Fichiers et sous-dossiers d'un dossier : `/folders/:id` ; versions d'un fichier : `/files/:id` ; versions d'un dossier : `/folders/:id` |
 | F12 | Ajouter ou retirer : cases à cocher de `/files/:id/edit` et `/folders/:id/edit`, bouton « Retirer » sur `/collections/:id`, bouton « Ajouter aux favoris ». Visible des deux côtés : `/files/:id` et `/folders/:id` (leurs collections), `/collections/:id` (ses fichiers et dossiers) |
 | F13 | `/` : sections « Épinglés », « Récents » et « Favoris » |
 | F14 | Boutons « Épingler » / « Désépingler » et « Ajouter aux favoris » / « Retirer des favoris » sur `/files/:id` et `/folders/:id` |
 | N1 | `views/partials/navbar.hbs`, inclus dans `views/layout.hbs` (toutes les pages) |
-| N2 | `helpers/itemCard.js` et `views/partials/item_card.hbs` : chaque carte mène à `/files/:id` ou `/folders/:id` ; les tableaux, dossiers parents et collections sont aussi des liens |
+| N2 | `helpers/itemCard.js` et `views/partials/item_card.hbs` : chaque carte mène à `/files/:id` ou `/folders/:id` ; les tableaux, dossiers parents et collections sont aussi des liens ; chaque version de l'historique mène à `/versions/:id`, qui renvoie à son fichier ou son dossier |
 | N3 | Voir « Ordre des listes » ci-dessous |
 | N4 | Chaque route a un `try/catch` qui passe l'erreur au middleware d'erreur (`index.js`, page `views/error.hbs`) ; un id inconnu affiche la page 404 ; un formulaire invalide réaffiche la page avec un message |
 
@@ -127,3 +127,4 @@ Aucun : l'application n'a pas de connexion.
 | Modification d'un dossier | `/folders/:id/edit` |
 | Liste des collections, création | `/collections` |
 | Contenu d'une collection, renommage, suppression | `/collections/:id` (`/collections/1` = Récents, `/collections/2` = Favoris) |
+| Détail d'une version (type, date, fichier ou dossier concerné) | `/versions/:id` |

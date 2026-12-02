@@ -87,6 +87,28 @@ async function getItemVersions(id, type) {
         .orderBy(desc(versions.date), desc(versions.id));
 }
 
+// One version, with the name of the file or folder it belongs to.
+// A version belongs to a file OR a folder: the other columns are null (LEFT JOIN).
+// Like every Drizzle select, returns an array: [version] or [] if not found.
+async function versionById(id) {
+    return db
+        .select({
+            id: versions.id,
+            type: versions.type,
+            date: versions.date,
+            fileId: versions.fileId,
+            fileName: file.name,
+            fileExtension: file.extension,
+            directoryId: versions.directoryId,
+            directoryName: directory.name,
+        })
+        .from(versions)
+        .leftJoin(file, eq(versions.fileId, file.id))
+        .leftJoin(directory, eq(versions.directoryId, directory.id))
+        .where(eq(versions.id, id))
+        .limit(1);
+}
+
 //_________________________________________________internal helpers_______________________________________________________
 
 // Check that a folder can be moved into `destinationId` (null = root).
@@ -195,6 +217,30 @@ async function changeName(id, newName, type = 'file', extension) {
 
         if (updated.length > 0) {
             await tx.insert(versions).values({ type: 'renommage', fileId: id });
+        }
+        return updated;
+    });
+}
+
+// Change the creation date of a file or a folder, and record a "modification" version.
+// Returns the updated rows: an empty array means the item does not exist.
+async function changeDate(id, type, date) {
+    const isFolder = type === 'folder';
+    const table = isFolder ? directory : file;
+    const idColumn = isFolder ? directory.id : file.id;
+
+    return db.transaction(async (tx) => {
+        const updated = await tx
+            .update(table)
+            .set({ date })
+            .where(eq(idColumn, id))
+            .returning({ id: idColumn });
+
+        if (updated.length > 0) {
+            await tx.insert(versions).values({
+                type: 'modification',
+                [isFolder ? 'directoryId' : 'fileId']: id,
+            });
         }
         return updated;
     });
@@ -335,9 +381,11 @@ module.exports = {
     pinnedItems,
     getItemsInDirectory,
     getItemVersions,
+    versionById,
     createFolder,
     importFile,
     changeName,
+    changeDate,
     moveItem,
     setPinned,
     deleteItem,

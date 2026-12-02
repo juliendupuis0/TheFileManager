@@ -1,0 +1,38 @@
+<main class="mx-auto max-w-4xl p-6">
+  <header class="mb-6">
+    <p class="text-xs font-semibold uppercase text-blue-700">Gestionnaire de fichiers</p>
+    <h1 class="text-2xl font-bold">Collections</h1>
+  </header>
+
+  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
+  <div class="grid gap-4">
+    <div>
+    {{!-- A classic HTML form: the browser sends "name" to POST /collections --}}
+    <form method="post" action="/collections" class="flex gap-2">
+      <label class="sr-only" for="create-collection-name">Nom de la nouvelle collection</label>
+      <input id="create-collection-name" name="name" type="text" maxlength="50" required autocomplete="off"
+        value="{{createName}}" placeholder="Nom de la nouvelle collection" class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
+      <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">
+        <i class="ph ph-plus" aria-hidden="true"></i>Créer
+      </button>
+    </form>
+    {{#if createError}}
+      <p class="mt-2 text-sm text-red-700" role="alert">{{createError}}</p>
+    {{/if}}
+    </div>
+
+    <ul class="grid gap-3 sm:grid-cols-2">
+      {{#each collections}}
+        <li class="rounded-xl border bg-white p-4">
+          <div class="flex items-center gap-3">
+            <i class="ph {{#if isRecents}}ph-clock-counter-clockwise text-blue-600{{else if isFavoris}}ph-star text-amber-500{{else}}ph-stack text-slate-500{{/if}} text-2xl" aria-hidden="true"></i>
+            <div class="min-w-0 flex-1">
+              <a href="/collections/{{id}}" class="block truncate font-medium hover:underline">{{name}}</a>
+              <p class="text-xs text-slate-500">{{count}} élément(s){{#if isRecents}} · 7 derniers jours{{/if}}</p>
+            </div>
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  </div>
+</main>

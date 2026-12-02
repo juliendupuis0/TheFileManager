@@ -1,0 +1,28 @@
+{{!-- Form "Importer un fichier".
+     Expects: parentId (inside a folder) OR folderOptions (drop-down on /files), uploadError --}}
+{{!-- enctype="multipart/form-data" is required to send the content of a file --}}
+<form method="post" action="/files" enctype="multipart/form-data" class="rounded-xl border bg-white p-5">
+  <label for="upload-file" class="block text-sm font-semibold">Importer un fichier</label>
+  <div class="mt-2 flex flex-wrap items-center gap-2">
+    <input id="upload-file" name="file" type="file" required class="min-w-0 flex-1 text-sm">
+
+    {{#if folderOptions}}
+      <label for="upload-folder" class="sr-only">Dossier</label>
+      <select id="upload-folder" name="parentId" class="rounded-lg border px-3 py-2 text-sm">
+        <option value="">Racine</option>
+        {{#each folderOptions}}
+          <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+      </select>
+    {{else}}
+      <input type="hidden" name="parentId" value="{{parentId}}">
+    {{/if}}
+
+    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+      <i class="ph ph-upload-simple" aria-hidden="true"></i>Importer
+    </button>
+  </div>
+  {{#if uploadError}}
+    <p class="mt-2 text-sm text-red-700" role="alert">{{uploadError}}</p>
+  {{/if}}
+</form>

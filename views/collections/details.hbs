@@ -1,0 +1,67 @@
+<main class="mx-auto max-w-4xl p-6">
+  <a href="/collections" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+    <i class="ph ph-arrow-left" aria-hidden="true"></i>Toutes les collections
+  </a>
+
+  <header class="mt-4">
+    <p class="text-xs font-semibold uppercase text-blue-700">Collection</p>
+    <h1 class="flex items-center gap-2 text-2xl font-bold">
+      <i class="ph {{#if isRecents}}ph-clock-counter-clockwise text-blue-600{{else if isFavoris}}ph-star text-amber-500{{else}}ph-stack text-slate-500{{/if}}" aria-hidden="true"></i>
+      {{collection.name}}
+    </h1>
+    {{#if isRecents}}
+      <p class="mt-1 text-sm text-slate-600">Éléments créés, modifiés, renommés ou déplacés ces 7 derniers jours.</p>
+    {{/if}}
+  </header>
+
+  {{!-- The blocks of the page, separated by the same gap (gap-4) --}}
+  <div class="mt-4 grid gap-4">
+    {{!-- Récents and Favoris cannot be renamed or deleted --}}
+    {{#unless isProtected}}
+      <div>
+      <div class="flex flex-wrap items-start gap-2 rounded-xl border bg-white p-4">
+        <form method="post" action="/collections/{{collection.id}}" class="flex min-w-0 flex-1 gap-2">
+          <label class="sr-only" for="rename-name">Nouveau nom</label>
+          <input id="rename-name" name="name" type="text" maxlength="50" required value="{{name}}"
+            class="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm">
+          <button type="submit" class="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">Renommer</button>
+        </form>
+        {{!-- Only the collection is deleted, not the files and folders it contains --}}
+        <form method="post" action="/collections/{{collection.id}}/delete"
+          onsubmit="return confirm('Supprimer cette collection ? Les fichiers et dossiers ne seront pas supprimés.');">
+          <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50">
+            <i class="ph ph-trash" aria-hidden="true"></i>Supprimer
+          </button>
+        </form>
+      </div>
+      {{#if renameError}}
+        <p class="mt-2 text-sm text-red-700" role="alert">{{renameError}}</p>
+      {{/if}}
+      </div>
+    {{/unless}}
+
+    {{#if isEmpty}}
+      <p class="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
+        {{#if isRecents}}Aucune activité ces 7 derniers jours.{{else}}Cette collection est vide. Ajoutez-y des éléments depuis leur page de modification.{{/if}}
+      </p>
+    {{else}}
+      {{#if folders.length}}
+        <section>
+          <h2 class="mb-2 text-lg font-semibold">Dossiers</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {{#each folders}}{{> item_card}}{{/each}}
+          </ul>
+        </section>
+      {{/if}}
+
+      {{#if files.length}}
+        <section>
+          <h2 class="mb-2 text-lg font-semibold">Fichiers</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {{#each files}}{{> item_card}}{{/each}}
+          </ul>
+        </section>
+      {{/if}}
+    {{/if}}
+  </div>
+</main>
