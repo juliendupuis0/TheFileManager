@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const { versionById } = require('@/modele/modeleFile.js');
+const { versionById } = require('@/models/file.js');
 const { versionLabel } = require('@/helpers/versionLabels.js');
 const { parseId } = require('@/helpers/formFields.js');
 const { displayName } = require('@/helpers/itemCard.js');

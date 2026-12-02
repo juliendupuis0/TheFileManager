@@ -1,3 +1,7 @@
+// Used by the code editor only (PhpStorm, VS Code), not when the app runs.
+// It tells the editor that "@/" is the root of the project, so that Ctrl+click and
+// autocompletion work on require('@/...'). At runtime, the "@" alias is handled by
+// module-alias (see "_moduleAliases" in package.json).
 {
   "compilerOptions": {
     "paths": {

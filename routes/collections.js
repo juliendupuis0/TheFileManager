@@ -15,7 +15,7 @@ const {
     deleteCollection,
     supprCollectionToFile,
     supprCollectionToDirectory,
-} = require('@/modele/modeleCollection.js');
+} = require('@/models/collection.js');
 const { formatDate } = require('@/helpers/formatDate.js');
 const { toCard } = require('@/helpers/itemCard.js');
 const { parseId, readText } = require('@/helpers/formFields.js');

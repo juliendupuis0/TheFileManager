@@ -15,9 +15,9 @@ const {
     changeDate,
     moveItem,
     deleteItem,
-} = require('@/modele/modeleFile.js');
-const { directoryById, allDirectoriesWithParent } = require('@/modele/modeleDirectory.js');
-const { allCollections, collectionsOfFile, setFileCollections } = require('@/modele/modeleCollection.js');
+} = require('@/models/file.js');
+const { directoryById, allDirectoriesWithParent } = require('@/models/directory.js');
+const { allCollections, collectionsOfFile, setFileCollections } = require('@/models/collection.js');
 const { getInvalidNameMessage } = require('@/helpers/validateName.js');
 const { toVersionRows } = require('@/helpers/versionLabels.js');
 const { toDateTimeLocal, parseDateTimeLocal } = require('@/helpers/formatDate.js');

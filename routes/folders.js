@@ -6,7 +6,7 @@ const {
     directoryById,
     allDirectoryDir,
     allDirectoryFiles,
-} = require('@/modele/modeleDirectory.js');
+} = require('@/models/directory.js');
 const {
     createFolder,
     changeName,
@@ -15,12 +15,12 @@ const {
     deleteItem,
     countPinned,
     getItemVersions,
-} = require('@/modele/modeleFile.js');
+} = require('@/models/file.js');
 const {
     allCollections,
     collectionsOfDirectory,
     setDirectoryCollections,
-} = require('@/modele/modeleCollection.js');
+} = require('@/models/collection.js');
 const { RECENTS_ID, FAVORIS_ID, MAX_PINNED } = require('@/config/collections.js');
 const { deleteStorageFiles } = require('@/config/s3.js');
 const { toCard } = require('@/helpers/itemCard.js');

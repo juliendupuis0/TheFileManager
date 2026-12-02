@@ -2,14 +2,14 @@ const express = require('express');
 const router = express.Router();
 
 const { FAVORIS_ID } = require('@/config/collections.js');
-const { setPinned, fileById } = require('@/modele/modeleFile.js');
-const { directoryById } = require('@/modele/modeleDirectory.js');
+const { setPinned, fileById } = require('@/models/file.js');
+const { directoryById } = require('@/models/directory.js');
 const {
     setCollectionToFile,
     setCollectionToDirectory,
     supprCollectionToFile,
     supprCollectionToDirectory,
-} = require('@/modele/modeleCollection.js');
+} = require('@/models/collection.js');
 const { parseId } = require('@/helpers/formFields.js');
 
 // The same 2 actions exist for files and folders: we declare them once for each.

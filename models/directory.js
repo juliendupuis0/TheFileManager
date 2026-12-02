@@ -1,5 +1,5 @@
 // Model of folders ("directory" table): read queries.
-// Creating, renaming, moving and deleting a folder are in modeleFile.js,
+// Creating, renaming, moving and deleting a folder are in models/file.js,
 // because these actions are shared with files.
 const { asc, eq } = require("drizzle-orm");
 const { alias } = require("drizzle-orm/sqlite-core");

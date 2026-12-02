@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { pinnedItems, getItemsInDirectory } = require("@/modele/modeleFile.js");
-const { recentItems, filesOfCollection, directoriesOfCollection } = require("@/modele/modeleCollection.js");
+const { pinnedItems, getItemsInDirectory } = require("@/models/file.js");
+const { recentItems, filesOfCollection, directoriesOfCollection } = require("@/models/collection.js");
 const { FAVORIS_ID, RECENTS_ID, MAX_PINNED } = require("@/config/collections.js");
 const { formatDate } = require("@/helpers/formatDate.js");
 const { toCard } = require("@/helpers/itemCard.js");
