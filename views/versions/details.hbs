@@ -1,7 +1,5 @@
 <main class="mx-auto max-w-2xl p-6">
-  <a href="{{item.url}}" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
-    <i class="ph ph-arrow-left" aria-hidden="true"></i>Retour à « {{item.name}} »
-  </a>
+  {{#> back_link url=item.url}}Retour à « {{item.name}} »{{/back_link}}
 
   <header class="mt-4">
     <p class="text-xs font-semibold uppercase text-blue-700">Version</p>

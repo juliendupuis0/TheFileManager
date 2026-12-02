@@ -1,7 +1,5 @@
 <main class="mx-auto max-w-2xl p-6">
-  <a href="/folders/{{folder.id}}" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
-    <i class="ph ph-arrow-left" aria-hidden="true"></i>Retour au dossier
-  </a>
+  {{#> back_link url="/folders/" id=folder.id}}Retour au dossier{{/back_link}}
 
   <header class="mt-4">
     <p class="text-xs font-semibold uppercase text-blue-700">Modifier le dossier</p>

@@ -1,12 +1,8 @@
 <main class="mx-auto max-w-4xl p-6">
   {{#if parent}}
-    <a href="/folders/{{parent.id}}" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
-      <i class="ph ph-arrow-left" aria-hidden="true"></i>Retour à « {{parent.name}} »
-    </a>
+    {{#> back_link url="/folders/" id=parent.id}}Retour à « {{parent.name}} »{{/back_link}}
   {{else}}
-    <a href="/files" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
-      <i class="ph ph-arrow-left" aria-hidden="true"></i>Retour aux fichiers
-    </a>
+    {{#> back_link url="/files"}}Retour aux fichiers{{/back_link}}
   {{/if}}
 
   <header class="mt-4 flex flex-wrap items-start justify-between gap-4">
