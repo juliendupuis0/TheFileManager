@@ -1,7 +1,7 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-const { RECENTS_ID, FAVORIS_ID } = require('@/config/collections.js');
+const { RECENTS_ID, FAVORIS_ID } = require("../config/collections.js");
 const {
     allCollections,
     collectionById,
@@ -15,10 +15,10 @@ const {
     deleteCollection,
     supprCollectionToFile,
     supprCollectionToDirectory,
-} = require('@/models/collection.js');
-const { formatDate } = require('@/helpers/formatDate.js');
-const { toCard } = require('@/helpers/itemCard.js');
-const { parseId, readText } = require('@/helpers/formFields.js');
+} = require("../models/collection.js");
+const { formatDate } = require("../helpers/formatDate.js");
+const { toCard } = require("../helpers/itemCard.js");
+const { parseId, readText } = require("../helpers/formFields.js");
 
 const MAX_NAME_LENGTH = 50;
 
@@ -29,7 +29,7 @@ function isProtected(id) {
 
 // Error message for an invalid name, or null. `currentId` = collection being renamed.
 async function getInvalidCollectionNameMessage(name, currentId = null) {
-    if (!name) return 'Le nom de la collection ne peut pas être vide.';
+    if (!name) return "Le nom de la collection ne peut pas être vide.";
     if (name.length > MAX_NAME_LENGTH) return `Le nom doit contenir ${MAX_NAME_LENGTH} caractères ou moins.`;
     // UNIQUE in the database: checked here to show a clear message
     const [existing] = await collectionByName(name);
@@ -58,7 +58,7 @@ async function renderCollectionList(res, extra = {}, status = 200) {
             isFavoris: collection.id === FAVORIS_ID,
         }));
 
-    res.status(status).render('collections/index', { collections, ...extra });
+    res.status(status).render("collections/index", { collections, ...extra });
 }
 
 // Show the page of a collection. Returns false if it does not exist.
@@ -74,17 +74,17 @@ async function renderCollectionPage(res, id, extra = {}, status = 200) {
         // "Récents" is computed: no "Retirer" button
         const recents = await recentItems();
         const activity = (item) => `Dernière activité : ${formatDate(item.lastDate)}`;
-        folders = recents.directories.map((item) => toCard(item, 'folder', activity(item)));
-        files = recents.files.map((item) => toCard(item, 'file', activity(item)));
+        folders = recents.directories.map((item) => toCard(item, "folder", activity(item)));
+        files = recents.files.map((item) => toCard(item, "file", activity(item)));
     } else {
         // Each card gets a "Retirer" button
         const created = (item) => (item.date ? `Créé le ${formatDate(item.date)}` : null);
         const removable = (card) => ({ ...card, removeUrl: `/collections/${id}/remove` });
-        folders = (await directoriesOfCollection(id)).map((item) => removable(toCard(item, 'folder', created(item))));
-        files = (await filesOfCollection(id)).map((item) => removable(toCard(item, 'file', created(item))));
+        folders = (await directoriesOfCollection(id)).map((item) => removable(toCard(item, "folder", created(item))));
+        files = (await filesOfCollection(id)).map((item) => removable(toCard(item, "file", created(item))));
     }
 
-    res.status(status).render('collections/details', {
+    res.status(status).render("collections/details", {
         collection,
         isRecents,
         isFavoris: id === FAVORIS_ID,
@@ -99,7 +99,7 @@ async function renderCollectionPage(res, id, extra = {}, status = 200) {
 }
 
 // List of all collections, with their number of items
-router.get('/collections', async (req, res, next) => {
+router.get("/collections", async (req, res, next) => {
     try {
         await renderCollectionList(res);
     } catch (error) {
@@ -108,7 +108,7 @@ router.get('/collections', async (req, res, next) => {
 });
 
 // Create a collection
-router.post('/collections', async (req, res, next) => {
+router.post("/collections", async (req, res, next) => {
     try {
         const name = readText(req.body.name);
         const nameError = await getInvalidCollectionNameMessage(name);
@@ -117,18 +117,18 @@ router.post('/collections', async (req, res, next) => {
         }
 
         await setNewCollection(name);
-        res.redirect('/collections');
+        res.redirect("/collections");
     } catch (error) {
         next(error);
     }
 });
 
 // Page of a collection
-router.get('/collections/:id', async (req, res, next) => {
+router.get("/collections/:id", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         if (!id || !(await renderCollectionPage(res, id))) {
-            return res.status(404).render('404');
+            return res.status(404).render("404");
         }
     } catch (error) {
         next(error);
@@ -136,12 +136,12 @@ router.get('/collections/:id', async (req, res, next) => {
 });
 
 // Rename a collection
-router.post('/collections/:id', async (req, res, next) => {
+router.post("/collections/:id", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [collection] = id ? await collectionById(id) : [];
-        if (!collection) return res.status(404).render('404');
-        if (isProtected(id)) return res.status(403).render('error');
+        if (!collection) return res.status(404).render("404");
+        if (isProtected(id)) return res.status(403).render("error");
 
         const name = readText(req.body.name);
         const nameError = await getInvalidCollectionNameMessage(name, id);
@@ -157,38 +157,38 @@ router.post('/collections/:id', async (req, res, next) => {
 });
 
 // Delete a collection (its files and folders are kept)
-router.post('/collections/:id/delete', async (req, res, next) => {
+router.post("/collections/:id/delete", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [collection] = id ? await collectionById(id) : [];
-        if (!collection) return res.status(404).render('404');
-        if (isProtected(id)) return res.status(403).render('error');
+        if (!collection) return res.status(404).render("404");
+        if (isProtected(id)) return res.status(403).render("error");
 
         await deleteCollection(id);
-        res.redirect('/collections');
+        res.redirect("/collections");
     } catch (error) {
         next(error);
     }
 });
 
 // Remove a file or a folder from a collection
-router.post('/collections/:id/remove', async (req, res, next) => {
+router.post("/collections/:id/remove", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [collection] = id ? await collectionById(id) : [];
-        if (!collection) return res.status(404).render('404');
+        if (!collection) return res.status(404).render("404");
         // "Récents" is computed: nothing to remove
-        if (id === RECENTS_ID) return res.status(403).render('error');
+        if (id === RECENTS_ID) return res.status(403).render("error");
 
         const itemId = parseId(req.body.itemId);
-        if (!itemId) return res.status(404).render('404');
+        if (!itemId) return res.status(404).render("404");
 
-        if (req.body.type === 'file') {
+        if (req.body.type === "file") {
             await supprCollectionToFile(itemId, id);
-        } else if (req.body.type === 'folder') {
+        } else if (req.body.type === "folder") {
             await supprCollectionToDirectory(itemId, id);
         } else {
-            return res.status(404).render('404');
+            return res.status(404).render("404");
         }
 
         res.redirect(`/collections/${id}`);

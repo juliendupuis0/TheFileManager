@@ -1,8 +1,8 @@
 // Read queries for folders (the other actions are in models/file.js)
 const { asc, eq } = require("drizzle-orm");
 const { alias } = require("drizzle-orm/sqlite-core");
-const db = require("@/database/db.js");
-const { file, directory } = require("@/database/schema.js");
+const db = require("../database/db.js");
+const { file, directory } = require("../database/schema.js");
 
 // All folders with the name of their parent (the table is joined with itself)
 async function allDirectoriesWithParent() {

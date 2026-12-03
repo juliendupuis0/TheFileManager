@@ -8,7 +8,7 @@ function parseId(value) {
 
 // Text without surrounding spaces ('' if missing)
 function readText(value) {
-    return typeof value === 'string' ? value.trim() : '';
+    return typeof value === "string" ? value.trim() : "";
 }
 
 // Checkboxes: missing, one value or an array -> array of ids

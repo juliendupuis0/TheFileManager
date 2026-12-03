@@ -1,14 +1,14 @@
 // Database queries for files, and actions shared with folders (rename, move, pin, delete).
-const { asc, count, desc, eq, inArray, isNull } = require('drizzle-orm');
-const db = require('@/database/db.js');
+const { asc, count, desc, eq, inArray, isNull } = require("drizzle-orm");
+const db = require("../database/db.js");
 const {
     file,
     directory,
     fileCollections,
     directoryCollections,
     versions,
-} = require('@/database/schema.js');
-const { MAX_PINNED } = require('@/config/collections.js');
+} = require("../database/schema.js");
+const { MAX_PINNED } = require("../config/collections.js");
 
 // ---------- Read ----------
 
@@ -72,7 +72,7 @@ async function getItemsInDirectory(directoryId) {
 
 // Version history of a file or a folder, most recent first
 async function getItemVersions(id, type) {
-    const itemIdColumn = type === 'folder' ? versions.directoryId : versions.fileId;
+    const itemIdColumn = type === "folder" ? versions.directoryId : versions.fileId;
     return db
         .select({
             id: versions.id,
@@ -109,22 +109,18 @@ async function versionById(id) {
 // Error code if the folder cannot go into destinationId (itself or a sub-folder), else null.
 // We walk up from the destination to the root, looking for the folder.
 async function getFolderMoveError(tx, folderId, destinationId) {
-    if (destinationId === folderId) return 'self-drop';
+    if (destinationId === folderId) return "self-drop";
 
-    const visited = new Set();
     let ancestorId = destinationId;
     while (ancestorId !== null) {
-        if (ancestorId === folderId || visited.has(ancestorId)) {
-            return 'invalid-folder-hierarchy';
-        }
-        visited.add(ancestorId);
+        if (ancestorId === folderId) return "invalid-folder-hierarchy";
 
         const [ancestor] = await tx
             .select({ parentId: directory.parentId })
             .from(directory)
             .where(eq(directory.id, ancestorId))
             .limit(1);
-        if (!ancestor) return 'destination-not-found';
+        if (!ancestor) return "destination-not-found";
         ancestorId = ancestor.parentId;
     }
 
@@ -155,7 +151,7 @@ async function createFolder(name, parentId) {
             .returning({ id: directory.id });
 
         await tx.insert(versions).values({
-            type: 'creation',
+            type: "creation",
             directoryId: createdFolder.id,
         });
 
@@ -171,7 +167,7 @@ async function importFile(name, extension, parentId, storeContent) {
             .insert(file)
             .values({ name, extension, parentId })
             .returning({ id: file.id });
-        await tx.insert(versions).values({ type: 'creation', fileId: created.id });
+        await tx.insert(versions).values({ type: "creation", fileId: created.id });
         await storeContent(created.id);
         return created;
     });
@@ -180,8 +176,8 @@ async function importFile(name, extension, parentId, storeContent) {
 // ---------- Update ----------
 
 // Rename a file or a folder and add a version. Returns [] if the item does not exist.
-async function changeName(id, newName, type = 'file', extension) {
-    if (type === 'folder') {
+async function changeName(id, newName, type = "file", extension) {
+    if (type === "folder") {
         return db.transaction(async (tx) => {
             const updated = await tx
                 .update(directory)
@@ -190,7 +186,7 @@ async function changeName(id, newName, type = 'file', extension) {
                 .returning({ id: directory.id });
 
             if (updated.length > 0) {
-                await tx.insert(versions).values({ type: 'renommage', directoryId: id });
+                await tx.insert(versions).values({ type: "renommage", directoryId: id });
             }
             return updated;
         });
@@ -207,7 +203,7 @@ async function changeName(id, newName, type = 'file', extension) {
             .returning({ id: file.id });
 
         if (updated.length > 0) {
-            await tx.insert(versions).values({ type: 'renommage', fileId: id });
+            await tx.insert(versions).values({ type: "renommage", fileId: id });
         }
         return updated;
     });
@@ -215,7 +211,7 @@ async function changeName(id, newName, type = 'file', extension) {
 
 // Change the date and add a version. Returns [] if the item does not exist.
 async function changeDate(id, type, date) {
-    const isFolder = type === 'folder';
+    const isFolder = type === "folder";
     const table = isFolder ? directory : file;
     const idColumn = isFolder ? directory.id : file.id;
 
@@ -228,8 +224,8 @@ async function changeDate(id, type, date) {
 
         if (updated.length > 0) {
             await tx.insert(versions).values({
-                type: 'modification',
-                [isFolder ? 'directoryId' : 'fileId']: id,
+                type: "modification",
+                [isFolder ? "directoryId" : "fileId"]: id,
             });
         }
         return updated;
@@ -240,18 +236,18 @@ async function changeDate(id, type, date) {
 // Returns { moved: true }, or { reason } if refused (shown as a message by the route).
 async function moveItem(id, type, parentId) {
     return db.transaction(async (tx) => {
-        const isFolder = type === 'folder';
+        const isFolder = type === "folder";
         const table = isFolder ? directory : file;
         const idColumn = isFolder ? directory.id : file.id;
         const parentColumn = isFolder ? directory.parentId : file.parentId;
-        const versionKey = isFolder ? 'directoryId' : 'fileId';
+        const versionKey = isFolder ? "directoryId" : "fileId";
 
         const [item] = await tx
             .select({ parentId: parentColumn })
             .from(table)
             .where(eq(idColumn, id))
             .limit(1);
-        if (!item) return { reason: 'item-not-found' };
+        if (!item) return { reason: "item-not-found" };
 
         if (isFolder) {
             const moveError = await getFolderMoveError(tx, id, parentId);
@@ -262,14 +258,14 @@ async function moveItem(id, type, parentId) {
                 .from(directory)
                 .where(eq(directory.id, parentId))
                 .limit(1);
-            if (!destination) return { reason: 'destination-not-found' };
+            if (!destination) return { reason: "destination-not-found" };
         }
 
-        if (item.parentId === parentId) return { reason: 'same-location' };
+        if (item.parentId === parentId) return { reason: "same-location" };
 
         await tx.update(table).set({ parentId }).where(eq(idColumn, id));
         await tx.insert(versions).values({
-            type: 'deplacement',
+            type: "deplacement",
             [versionKey]: id,
         });
         return { moved: true };
@@ -279,7 +275,7 @@ async function moveItem(id, type, parentId) {
 // Pin or unpin. Returns { reason: 'pin-limit' } above MAX_PINNED.
 async function setPinned(id, type, pinned) {
     return db.transaction(async (tx) => {
-        const isFolder = type === 'folder';
+        const isFolder = type === "folder";
         const table = isFolder ? directory : file;
         const idColumn = isFolder ? directory.id : file.id;
         const pinnedColumn = isFolder ? directory.pinned : file.pinned;
@@ -289,12 +285,12 @@ async function setPinned(id, type, pinned) {
             .from(table)
             .where(eq(idColumn, id))
             .limit(1);
-        if (!item) return { reason: 'item-not-found' };
+        if (!item) return { reason: "item-not-found" };
         if (item.pinned === pinned) return { pinned };
 
         // Counted inside the transaction
         if (pinned && await countPinned(tx) >= MAX_PINNED) {
-            return { reason: 'pin-limit' };
+            return { reason: "pin-limit" };
         }
 
         await tx.update(table).set({ pinned }).where(eq(idColumn, id));
@@ -307,15 +303,11 @@ async function setPinned(id, type, pinned) {
 // Delete a file, or a folder with all its content, plus their versions, links and S3 content.
 // Returns null if the item does not exist.
 async function deleteItem(id, type, deleteStorageFiles) {
-    if (type !== 'file' && type !== 'folder') {
-        throw new Error('Invalid item type.');
-    }
-
     return db.transaction(async (tx) => {
         let directoryIds = [];
         let fileIds = [];
 
-        if (type === 'folder') {
+        if (type === "folder") {
             const [folder] = await tx
                 .select({ id: directory.id })
                 .from(directory)

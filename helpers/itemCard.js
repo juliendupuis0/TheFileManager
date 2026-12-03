@@ -8,9 +8,9 @@ function toCard(item, type, meta = null) {
     return {
         id: item.id,
         type,
-        isFolder: type === 'folder',
-        displayName: type === 'file' ? displayName(item) : item.name,
-        href: type === 'folder' ? `/folders/${item.id}` : `/files/${item.id}`,
+        isFolder: type === "folder",
+        displayName: type === "file" ? displayName(item) : item.name,
+        href: type === "folder" ? `/folders/${item.id}` : `/files/${item.id}`,
         pinned: item.pinned,
         meta,
     };

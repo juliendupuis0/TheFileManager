@@ -1,8 +1,7 @@
 // Database queries for collections and their links to files and folders (N-N relation)
-const { eq, and, asc, desc, gte, count, max } = require('drizzle-orm');
-const db = require('@/database/db.js');
-const { file, directory, collection, directoryCollections, fileCollections, versions } = require('@/database/schema.js');
-const { RECENTS_ID, FAVORIS_ID } = require('@/config/collections.js');
+const { eq, and, asc, desc, gte, count, max } = require("drizzle-orm");
+const db = require("../database/db.js");
+const { file, directory, collection, directoryCollections, fileCollections, versions } = require("../database/schema.js");
 
 // ---------- Read ----------
 
@@ -106,29 +105,24 @@ async function recentItems(days = 7) {
 
 // Create a collection
 async function setNewCollection(name) {
-    return db.insert(collection).values({ name }).returning();
+    return db.insert(collection).values({ name });
 }
 
 // Add a file to a collection (no error if it is already in it)
 async function setCollectionToFile(fileId, collectionId) {
-    return db.insert(fileCollections).values({ fileId, collectionId }).onConflictDoNothing().returning();
+    return db.insert(fileCollections).values({ fileId, collectionId }).onConflictDoNothing();
 }
 
 // Add a folder to a collection (same as setCollectionToFile)
 async function setCollectionToDirectory(directoryId, collectionId) {
-    return db.insert(directoryCollections).values({ directoryId, collectionId }).onConflictDoNothing().returning();
+    return db.insert(directoryCollections).values({ directoryId, collectionId }).onConflictDoNothing();
 }
 
 // ---------- Update ----------
 
-// Rename a collection ("Récents" and "Favoris" are refused)
+// Rename a collection (the route refuses "Récents" and "Favoris")
 async function updateCollectionName(id, newName) {
-    if (id === RECENTS_ID) {
-        throw new Error('Récents cannot be renamed');
-    } else if (id === FAVORIS_ID) {
-        throw new Error('Favoris cannot be renamed');
-    }
-    return db.update(collection).set({ name: newName }).where(eq(collection.id, id)).returning();
+    return db.update(collection).set({ name: newName }).where(eq(collection.id, id));
 }
 
 // Replace all the collections of a file (checkboxes of the edit form)
@@ -157,17 +151,12 @@ async function setDirectoryCollections(directoryId, collectionIds) {
 
 // ---------- Delete ----------
 
-// Delete a collection and its links (the items are kept). Refused for "Récents" and "Favoris".
+// Delete a collection and its links (the items are kept). The route refuses "Récents" and "Favoris".
 async function deleteCollection(id) {
-    if (id === RECENTS_ID) {
-        throw new Error('Récents cannot be deleted');
-    } else if (id === FAVORIS_ID) {
-        throw new Error('Favoris cannot be deleted');
-    }
     return db.transaction(async (tx) => {
         await tx.delete(fileCollections).where(eq(fileCollections.collectionId, id));
         await tx.delete(directoryCollections).where(eq(directoryCollections.collectionId, id));
-        return tx.delete(collection).where(eq(collection.id, id)).returning();
+        await tx.delete(collection).where(eq(collection.id, id));
     });
 }
 

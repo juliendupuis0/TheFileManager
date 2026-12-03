@@ -1,9 +1,9 @@
 // Label of each version type
 const VERSION_LABELS = {
-    creation: 'Création',
-    modification: 'Modification',
-    renommage: 'Renommage',
-    deplacement: 'Déplacement',
+    creation: "Création",
+    modification: "Modification",
+    renommage: "Renommage",
+    deplacement: "Déplacement",
 };
 
 function versionLabel(type) {

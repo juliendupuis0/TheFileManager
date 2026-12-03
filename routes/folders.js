@@ -1,4 +1,4 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
 const {
@@ -6,7 +6,7 @@ const {
     directoryById,
     allDirectoryDir,
     allDirectoryFiles,
-} = require('@/models/directory.js');
+} = require("../models/directory.js");
 const {
     createFolder,
     changeName,
@@ -15,32 +15,32 @@ const {
     deleteItem,
     countPinned,
     getItemVersions,
-} = require('@/models/file.js');
+} = require("../models/file.js");
 const {
     allCollections,
     collectionsOfDirectory,
     setDirectoryCollections,
-} = require('@/models/collection.js');
-const { RECENTS_ID, FAVORIS_ID, MAX_PINNED } = require('@/config/collections.js');
-const { deleteStorageFiles } = require('@/config/s3.js');
-const { toCard } = require('@/helpers/itemCard.js');
-const { getInvalidNameMessage } = require('@/helpers/validateName.js');
-const { toVersionRows } = require('@/helpers/versionLabels.js');
-const { toDateTimeLocal, parseDateTimeLocal } = require('@/helpers/formatDate.js');
-const { parseId, readText, readIdList } = require('@/helpers/formFields.js');
+} = require("../models/collection.js");
+const { RECENTS_ID, FAVORIS_ID, MAX_PINNED } = require("../config/collections.js");
+const { deleteStorageFiles } = require("../config/s3.js");
+const { toCard } = require("../helpers/itemCard.js");
+const { getInvalidNameMessage } = require("../helpers/validateName.js");
+const { toVersionRows } = require("../helpers/versionLabels.js");
+const { toDateTimeLocal, parseDateTimeLocal } = require("../helpers/formatDate.js");
+const { parseId, readText, readIdList } = require("../helpers/formFields.js");
 
 // Messages for the moves refused by moveItem
 const MOVE_ERRORS = {
-    'self-drop': 'Un dossier ne peut pas être déplacé dans lui-même.',
-    'invalid-folder-hierarchy': 'Un dossier ne peut pas être déplacé dans l’un de ses sous-dossiers.',
-    'destination-not-found': 'Le dossier de destination n’existe pas.',
-    'item-not-found': 'Ce dossier n’existe plus.',
+    "self-drop": "Un dossier ne peut pas être déplacé dans lui-même.",
+    "invalid-folder-hierarchy": "Un dossier ne peut pas être déplacé dans l’un de ses sous-dossiers.",
+    "destination-not-found": "Le dossier de destination n’existe pas.",
+    "item-not-found": "Ce dossier n’existe plus.",
 };
 
 // Show the folder list (and the creation form error, if any)
 async function renderFolderList(res, extra = {}, status = 200) {
     const folders = await allDirectoriesWithParent();
-    res.status(status).render('folders/index', { folders, ...extra });
+    res.status(status).render("folders/index", { folders, ...extra });
 }
 
 // Show the details page of a folder. Returns false if it does not exist.
@@ -55,17 +55,17 @@ async function renderFolderDetails(res, id, extra = {}, status = 200) {
     }
 
     // Content of the folder, as cards
-    const subFolders = (await allDirectoryDir(id)).map((item) => toCard(item, 'folder'));
-    const files = (await allDirectoryFiles(id)).map((item) => toCard(item, 'file'));
+    const subFolders = (await allDirectoryDir(id)).map((item) => toCard(item, "folder"));
+    const files = (await allDirectoryFiles(id)).map((item) => toCard(item, "file"));
     // "Récents" is computed: not shown as a collection
     const collections = (await collectionsOfDirectory(id)).filter((item) => item.id !== RECENTS_ID);
 
-    const versions = toVersionRows(await getItemVersions(id, 'folder'));
+    const versions = toVersionRows(await getItemVersions(id, "folder"));
 
     // The "Épingler" button is disabled when MAX_PINNED is reached
     const pinnedCount = await countPinned();
 
-    res.status(status).render('folders/details', {
+    res.status(status).render("folders/details", {
         folder,
         parent,
         subFolders,
@@ -93,7 +93,7 @@ async function renderEditForm(res, folder, values, error = null) {
         .filter((item) => item.id !== RECENTS_ID)
         .map((item) => ({ id: item.id, name: item.name, checked: values.collectionIds.includes(item.id) }));
 
-    res.status(error ? 400 : 200).render('folders/edit', {
+    res.status(error ? 400 : 200).render("folders/edit", {
         folder,
         name: values.name,
         date: values.date,
@@ -105,7 +105,7 @@ async function renderEditForm(res, folder, values, error = null) {
 }
 
 // List of all folders
-router.get('/folders', async (req, res, next) => {
+router.get("/folders", async (req, res, next) => {
     try {
         await renderFolderList(res);
     } catch (error) {
@@ -114,7 +114,7 @@ router.get('/folders', async (req, res, next) => {
 });
 
 // Create a folder
-router.post('/folders', async (req, res, next) => {
+router.post("/folders", async (req, res, next) => {
     try {
         const name = readText(req.body.name);
         // Empty parentId = root
@@ -123,10 +123,10 @@ router.post('/folders', async (req, res, next) => {
         // If the parent was given, it must exist
         if (req.body.parentId) {
             const [parent] = parentId ? await directoryById(parentId) : [];
-            if (!parent) return res.status(404).render('404');
+            if (!parent) return res.status(404).render("404");
         }
 
-        const nameError = getInvalidNameMessage(name, 'folder');
+        const nameError = getInvalidNameMessage(name);
         if (nameError) {
             const extra = { createError: nameError, createName: name };
             if (parentId) return await renderFolderDetails(res, parentId, extra, 400);
@@ -136,18 +136,18 @@ router.post('/folders', async (req, res, next) => {
         await createFolder(name, parentId);
 
         // Redirect after POST: refreshing the page does not create it twice
-        res.redirect(parentId ? `/folders/${parentId}` : '/folders');
+        res.redirect(parentId ? `/folders/${parentId}` : "/folders");
     } catch (error) {
         next(error);
     }
 });
 
 // Details page of a folder
-router.get('/folders/:id', async (req, res, next) => {
+router.get("/folders/:id", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         if (!id || !(await renderFolderDetails(res, id))) {
-            return res.status(404).render('404');
+            return res.status(404).render("404");
         }
     } catch (error) {
         next(error);
@@ -155,11 +155,11 @@ router.get('/folders/:id', async (req, res, next) => {
 });
 
 // Edit form of a folder
-router.get('/folders/:id/edit', async (req, res, next) => {
+router.get("/folders/:id/edit", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [folder] = id ? await directoryById(id) : [];
-        if (!folder) return res.status(404).render('404');
+        if (!folder) return res.status(404).render("404");
 
         const collectionIds = (await collectionsOfDirectory(id)).map((item) => item.id);
         await renderEditForm(res, folder, {
@@ -174,11 +174,11 @@ router.get('/folders/:id/edit', async (req, res, next) => {
 });
 
 // Save the edit form
-router.post('/folders/:id', async (req, res, next) => {
+router.post("/folders/:id", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [folder] = id ? await directoryById(id) : [];
-        if (!folder) return res.status(404).render('404');
+        if (!folder) return res.status(404).render("404");
 
         const values = {
             name: readText(req.body.name),
@@ -188,7 +188,7 @@ router.post('/folders/:id', async (req, res, next) => {
             collectionIds: readIdList(req.body.collections).filter((cid) => cid !== RECENTS_ID),
         };
 
-        const nameError = getInvalidNameMessage(values.name, 'folder');
+        const nameError = getInvalidNameMessage(values.name);
         if (nameError) return await renderEditForm(res, folder, values, nameError);
 
         const parsedDate = parseDateTimeLocal(values.date);
@@ -196,19 +196,19 @@ router.post('/folders/:id', async (req, res, next) => {
 
         // Move first: if it is refused, nothing has been changed yet
         if (values.parentId !== folder.parentId) {
-            const result = await moveItem(id, 'folder', values.parentId);
-            if (result.reason && result.reason !== 'same-location') {
-                return await renderEditForm(res, folder, values, MOVE_ERRORS[result.reason] ?? 'Déplacement impossible.');
+            const result = await moveItem(id, "folder", values.parentId);
+            if (result.reason && result.reason !== "same-location") {
+                return await renderEditForm(res, folder, values, MOVE_ERRORS[result.reason] ?? "Déplacement impossible.");
             }
         }
 
         // Each change below is saved only if the value changed (each one adds a version)
         if (values.name !== folder.name) {
-            await changeName(id, values.name, 'folder');
+            await changeName(id, values.name, "folder");
         }
 
         if (values.date !== toDateTimeLocal(folder.date)) {
-            await changeDate(id, 'folder', parsedDate.date);
+            await changeDate(id, "folder", parsedDate.date);
         }
 
         // Ignore ids of collections that do not exist
@@ -222,15 +222,15 @@ router.post('/folders/:id', async (req, res, next) => {
 });
 
 // Delete a folder with all its content
-router.post('/folders/:id/delete', async (req, res, next) => {
+router.post("/folders/:id/delete", async (req, res, next) => {
     try {
         const id = parseId(req.params.id);
         const [folder] = id ? await directoryById(id) : [];
-        if (!folder) return res.status(404).render('404');
+        if (!folder) return res.status(404).render("404");
 
-        await deleteItem(id, 'folder', deleteStorageFiles);
+        await deleteItem(id, "folder", deleteStorageFiles);
 
-        res.redirect(folder.parentId ? `/folders/${folder.parentId}` : '/folders');
+        res.redirect(folder.parentId ? `/folders/${folder.parentId}` : "/folders");
     } catch (error) {
         next(error);
     }

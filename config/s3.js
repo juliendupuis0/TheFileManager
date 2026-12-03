@@ -1,21 +1,21 @@
 // S3 storage (SeaweedFS in Docker): holds the content of the files, key = file id.
 
 // Also used by the seed, which does not go through index.js
-require('dotenv').config();
+require("dotenv").config();
 
 const {
     S3Client,
     HeadBucketCommand,
     CreateBucketCommand,
     DeleteObjectsCommand,
-} = require('@aws-sdk/client-s3');
+} = require("@aws-sdk/client-s3");
 
 const bucket = process.env.S3_BUCKET;
 
 // forcePathStyle: URLs like localhost:8333/bucket/key, needed by SeaweedFS
 const s3 = new S3Client({
     endpoint: process.env.S3_ENDPOINT,
-    region: process.env.S3_REGION || 'eu-west-3',
+    region: process.env.S3_REGION || "eu-west-3",
     credentials: {
         accessKeyId: process.env.S3_ACCESS_KEY,
         secretAccessKey: process.env.S3_SECRET_KEY,
@@ -38,8 +38,8 @@ async function initializeStorage() {
             // Server ready, but no bucket yet
             if (
                 error.$metadata?.httpStatusCode === 404 ||
-                error.name === 'NotFound' ||
-                error.name === 'NoSuchBucket'
+                error.name === "NotFound" ||
+                error.name === "NoSuchBucket"
             ) {
                 await s3.send(new CreateBucketCommand({ Bucket: bucket }));
                 console.log(`No S3 bucket found, S3 bucket '${bucket}' created.`);

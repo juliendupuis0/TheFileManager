@@ -1,21 +1,21 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-const { FAVORIS_ID } = require('@/config/collections.js');
-const { setPinned, fileById } = require('@/models/file.js');
-const { directoryById } = require('@/models/directory.js');
+const { FAVORIS_ID } = require("../config/collections.js");
+const { setPinned, fileById } = require("../models/file.js");
+const { directoryById } = require("../models/directory.js");
 const {
     setCollectionToFile,
     setCollectionToDirectory,
     supprCollectionToFile,
     supprCollectionToDirectory,
-} = require('@/models/collection.js');
-const { parseId } = require('@/helpers/formFields.js');
+} = require("../models/collection.js");
+const { parseId } = require("../helpers/formFields.js");
 
 // The same 2 routes, for files and for folders
 const RESOURCES = [
-    { urlPrefix: 'files', type: 'file', findById: fileById, addTo: setCollectionToFile, removeFrom: supprCollectionToFile },
-    { urlPrefix: 'folders', type: 'folder', findById: directoryById, addTo: setCollectionToDirectory, removeFrom: supprCollectionToDirectory },
+    { urlPrefix: "files", type: "file", findById: fileById, addTo: setCollectionToFile, removeFrom: supprCollectionToFile },
+    { urlPrefix: "folders", type: "folder", findById: directoryById, addTo: setCollectionToDirectory, removeFrom: supprCollectionToDirectory },
 ];
 
 for (const resource of RESOURCES) {
@@ -24,10 +24,10 @@ for (const resource of RESOURCES) {
         try {
             const id = parseId(req.params.id);
             const [item] = id ? await resource.findById(id) : [];
-            if (!item) return res.status(404).render('404');
+            if (!item) return res.status(404).render("404");
 
             // Above the limit, nothing happens (the button is already disabled)
-            await setPinned(id, resource.type, req.body.pinned === 'true');
+            await setPinned(id, resource.type, req.body.pinned === "true");
 
             res.redirect(`/${resource.urlPrefix}/${id}`);
         } catch (error) {
@@ -40,9 +40,9 @@ for (const resource of RESOURCES) {
         try {
             const id = parseId(req.params.id);
             const [item] = id ? await resource.findById(id) : [];
-            if (!item) return res.status(404).render('404');
+            if (!item) return res.status(404).render("404");
 
-            if (req.body.favorite === 'true') {
+            if (req.body.favorite === "true") {
                 await resource.addTo(id, FAVORIS_ID);
             } else {
                 await resource.removeFrom(id, FAVORIS_ID);
