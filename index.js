@@ -46,6 +46,11 @@ app.use((err, req, res, next) => {
 
 // Port 3000 by default, like in .env.example
 const PORT = process.env.SERVER_PORT ?? 3000;
-app.listen(PORT, () => {
+// Express 5 passes the error (e.g. port already used) to this callback
+app.listen(PORT, (error) => {
+    if (error) {
+        console.error(`Cannot start on port ${PORT}:`, error.message);
+        process.exit(1);
+    }
     console.log(`App is up and running on http://localhost:${PORT}`);
 });
