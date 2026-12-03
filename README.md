@@ -54,6 +54,19 @@ URL de l'application une fois lancée : http://localhost:3000
 
 Pour arrêter : `Ctrl+C`, puis `docker compose down`.
 
+## Désinstallation
+
+Depuis le dossier du projet :
+
+```bash
+# Arrêt du conteneur et suppression des fichiers stockés
+docker compose down -v
+# Suppression de l'image SeaweedFS
+docker rmi chrislusf/seaweedfs:4.54
+# Suppression du projet
+cd .. && rm -rf TheFileManager
+```
+
 ## Comptes de test
 
 Aucun : l'application n'a pas de connexion.
