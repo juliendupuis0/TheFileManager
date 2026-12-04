@@ -1,5 +1,6 @@
 // Database queries for files, and actions shared with folders (rename, move, pin, delete).
-const { asc, count, desc, eq, inArray, isNull } = require("drizzle-orm");
+const { count, desc, eq, inArray, isNull } = require("drizzle-orm");
+const { sortByName } = require("../helpers/sortByName.js");
 const db = require("../database/db.js");
 const {
     file,
@@ -14,7 +15,7 @@ const { MAX_PINNED } = require("../config/collections.js");
 
 // All files sorted by name, with the name of their folder (null at the root)
 async function allFilesWithParent() {
-    return db
+    const rows = await db
         .select({
             id: file.id,
             name: file.name,
@@ -25,8 +26,8 @@ async function allFilesWithParent() {
             parentName: directory.name,
         })
         .from(file)
-        .leftJoin(directory, eq(file.parentId, directory.id))
-        .orderBy(asc(file.name));
+        .leftJoin(directory, eq(file.parentId, directory.id));
+    return sortByName(rows);
 }
 
 // Returns [file], or [] if not found
@@ -46,14 +47,12 @@ async function pinnedItems() {
     const files = await db
         .select({ id: file.id, name: file.name, extension: file.extension, parentId: file.parentId })
         .from(file)
-        .where(eq(file.pinned, true))
-        .orderBy(asc(file.name));
+        .where(eq(file.pinned, true));
     const directories = await db
         .select({ id: directory.id, name: directory.name, parentId: directory.parentId })
         .from(directory)
-        .where(eq(directory.pinned, true))
-        .orderBy(asc(directory.name));
-    return { files, directories };
+        .where(eq(directory.pinned, true));
+    return { files: sortByName(files), directories: sortByName(directories) };
 }
 
 // Content of a folder (null = root), sorted by name
@@ -65,9 +64,9 @@ async function getItemsInDirectory(directoryId) {
         ? isNull(directory.parentId)
         : eq(directory.parentId, Number(directoryId));
 
-    const files = await db.select().from(file).where(fileParent).orderBy(asc(file.name));
-    const directories = await db.select().from(directory).where(directoryParent).orderBy(asc(directory.name));
-    return { files, directories };
+    const files = await db.select().from(file).where(fileParent);
+    const directories = await db.select().from(directory).where(directoryParent);
+    return { files: sortByName(files), directories: sortByName(directories) };
 }
 
 // Version history of a file or a folder, most recent first

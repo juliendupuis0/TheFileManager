@@ -4,7 +4,7 @@
 
 The File Manager est un gestionnaire de fichiers utilisable depuis un navigateur.
 On peut créer des dossiers, importer, télécharger, renommer, déplacer et supprimer des fichiers.
-Chaque changement est enregistré dans un historique de versions.
+Les créations, renommages, déplacements et changements de date sont enregistrés dans un historique de versions.
 Les fichiers et les dossiers se rangent dans des collections, dont « Récents » et « Favoris », affichées sur l'accueil avec les éléments épinglés.
 
 Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'une redirection.
@@ -111,7 +111,7 @@ Aucun : l'application n'a pas de connexion.
 
 ### Ordre des listes (N3)
 
-Toutes les listes sont triées par ordre alphabétique (en SQL), sauf :
+Toutes les listes sont triées par ordre alphabétique, sans tenir compte des majuscules ni des accents (`helpers/sortByName.js`), sauf :
 
 - **Récents** et **historique des versions** : du plus récent au plus ancien ;
 - **page des collections** : « Récents » et « Favoris » d'abord, puis les autres par ordre alphabétique ;
