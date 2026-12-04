@@ -1,0 +1,15 @@
+{{!-- "Nouveau dossier". Empty parentId = root. --}}
+<form method="post" action="/folders" class="rounded-xl border bg-white p-5">
+  <label for="new-folder-name" class="block text-sm font-semibold">Nouveau dossier</label>
+  <input type="hidden" name="parentId" value="{{parentId}}">
+  <div class="mt-2 flex flex-wrap gap-2">
+    <input id="new-folder-name" name="name" type="text" value="{{createName}}" required maxlength="255"
+      placeholder="Nom du dossier" class="min-w-0 flex-1 rounded-lg border px-3 py-2">
+    <button type="submit" class="cursor-pointer inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+      <i class="ph ph-folder-plus" aria-hidden="true"></i>Créer
+    </button>
+  </div>
+  {{#if createError}}
+    <p class="mt-2 text-sm text-red-700" role="alert">{{createError}}</p>
+  {{/if}}
+</form>

@@ -2,136 +2,127 @@
 
 ## Présentation
 
-    The File Manager est un gestionnaire de fichiers pour parcourir vos fichiers.
-    Il permet de créer des dossiers et de stocker des fichiers.
-    Les fichiers et les dossiers peuvent être rangés dans des collections prédéfinies ou créées par l'utilisateur.
-    Deux collections sont prédéfinies et mises en avant dès l'arrivée sur l'accueil :
-    "Récents" (remplie automatiquement) et "Favoris" (remplie par l'utilisateur).
-    Il est possible d'épingler jusqu'à 5 fichiers ou dossiers.
+The File Manager est un gestionnaire de fichiers utilisable depuis un navigateur.
+On peut créer des dossiers, importer, télécharger, renommer, déplacer et supprimer des fichiers.
+Chaque changement est enregistré dans un historique de versions.
+Les fichiers et les dossiers se rangent dans des collections, dont « Récents » et « Favoris », affichées sur l'accueil avec les éléments épinglés.
+
+Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'une redirection.
 
 ## Stack technique
 
-- SQLite
-- JavaScript
-- Node.js (Express)
-- HTML
-- CSS (Tailwind)
-- SeaweedFS
-- Drizzle ORM
-- Docker
-
+- **Langage** : JavaScript (Node.js)
+- **Serveur** : Express 5
+- **Vues** : Handlebars (`hbs`)
+- **Style** : Tailwind CSS 4, icônes Phosphor
+- **Base de données** : SQLite, avec Drizzle ORM (schéma, migrations, requêtes)
+- **Contenu des fichiers** : SeaweedFS (compatible S3) dans Docker, client `@aws-sdk/client-s3`
+- **Import de fichiers** : `express-fileupload`
 
 ## Prérequis
 
-Node.js
-Docker
-Docker Compose
+- **Node.js 22**
+- **Docker** avec Docker Compose (Docker Desktop sur macOS et Windows), **démarré** avant le lancement
+- **Git**
 
-## Lancement du projet
+Les ports **3000** (application) et **8333** (stockage S3) doivent être libres.
 
-### 1. Configuration de l'environnement
-
-Copiez le fichier `.env.example` pour créer votre fichier de configuration :
+## Lancement
 
 ```bash
+git clone https://github.com/juliendupuis0/TheFileManager.git
+cd TheFileManager
+
+# Variables d'environnement (les valeurs de l'exemple fonctionnent en local)
 cp .env.example .env
-```
 
-Modifiez les variables d'environnement dans `.env` si nécessaire, notamment les clés d'accès.
-
-### 2. Démarrage du serveur S3
-
-Lancez le service S3 via Docker Compose, assurez-vous que docker est démarré :
-
-```bash
-docker compose up -d
-```
-
-### 3. Installation des dépendances
-
-Installez les dépendances du projet :
-
-```bash
+# Installation des dépendances
 npm install
-```
 
-### 4. Création de la base de données
+# Démarrage du stockage S3 dans Docker
+docker compose up -d
 
-Créez les tables puis remplissez-les avec les données de test :
-
-```bash
+# Création de la base de données, puis données de test
 npm run migrate-db
 npm run seed-db
-```
 
-### 5. Démarrage du serveur
-
-Choisissez le mode de démarrage souhaité :
-
-**Mode développement** — avec rechargement automatique :
-
-```bash
-npm run dev
-```
-
-**Mode production** :
-
-```bash
+# Démarrage
 npm start
 ```
+
+URL de l'application une fois lancée : http://localhost:3000
+
+Pour arrêter : `Ctrl+C`, puis `docker compose down`.
+
+## Désinstallation
+
+Depuis le dossier du projet :
+
+```bash
+# Arrêt du conteneur et suppression des fichiers stockés
+docker compose down -v
+# Suppression de l'image SeaweedFS
+docker rmi chrislusf/seaweedfs:4.54
+# Suppression du projet
+cd .. && rm -rf TheFileManager
+```
+
+## Comptes de test
+
+Aucun : l'application n'a pas de connexion.
+
+## Correspondance avec le sujet
+
+### Entités, relations et seed
+
+- **Entité A** : fichier (`file`)
+- **Entité B** : dossier (`directory`)
+- **Autres entités** : collection (`collection`), version (`versions`)
+- **Relations 1-N** : un dossier contient plusieurs fichiers (`file.parentId`) ; un fichier a plusieurs versions (`versions.fileId`) ; un dossier a plusieurs versions (`versions.directoryId`) et plusieurs sous-dossiers (`directory.parentId`)
+- **Relation N-N** : fichiers ↔ collections et dossiers ↔ collections (tables `file_collections` et `directory_collections`)
+- **Seed** : 5 dossiers, 5 fichiers (avec leur contenu dans S3), 5 collections (« Récents », « Favoris » et 3 autres), 10 versions, 4 éléments épinglés et 3 favoris
+
+### Exigences
+
+| Exigence | Où la vérifier |
+|---|---|
+| D1 | `database/schema.js` : `file`, `directory`, `collection`, `versions` |
+| D2 | `database/schema.js` : `file.parentId`, `versions.fileId` |
+| D3 | `database/schema.js` : `fileCollections`, `directoryCollections` |
+| D4 | `npm run seed-db` (`database/seed.js`) : vide la base et le stockage avant de les remplir, donc pas de doublons |
+| F1 | Formulaire « Importer un fichier » sur `/`, `/files` et `/folders/:id` |
+| F2 | `/files` |
+| F3 | `/files/:id` |
+| F4 | `/files/:id/edit` : nom, date, dossier, collections ; bouton « Épingler » sur `/files/:id` |
+| F5 | Bouton « Supprimer » sur `/files/:id` |
+| F6 | Formulaire « Nouveau dossier » sur `/`, `/folders` et `/folders/:id` |
+| F7 | `/folders` |
+| F8 | `/folders/:id` |
+| F9 | `/folders/:id/edit` : nom, date, dossier parent, collections ; bouton « Épingler » sur `/folders/:id` |
+| F10 | Bouton « Supprimer » sur `/folders/:id` (supprime aussi son contenu) |
+| F11 | Contenu d'un dossier : `/folders/:id` ; versions : `/files/:id` et `/folders/:id` |
+| F12 | Cases à cocher de `/files/:id/edit` et `/folders/:id/edit`, bouton « Retirer » sur `/collections/:id` ; visible sur `/files/:id`, `/folders/:id` et `/collections/:id` |
+| F13 | `/` : sections « Épinglés », « Récents » et « Favoris » |
+| F14 | Boutons « Épingler » et « Ajouter aux favoris » sur `/files/:id` et `/folders/:id` |
+| N1 | `views/partials/navbar.hbs`, inclus dans `views/layout.hbs` |
+| N2 | Chaque carte, ligne de tableau, dossier parent, collection et version est un lien vers sa page de détail |
+| N3 | Voir « Ordre des listes » ci-dessous |
+| N4 | `try/catch` dans chaque route, page 404 pour un id inconnu, message d'erreur pour un formulaire invalide |
+
+### Ordre des listes (N3)
+
+Toutes les listes sont triées par ordre alphabétique (en SQL), sauf :
+
+- **Récents** et **historique des versions** : du plus récent au plus ancien ;
+- **page des collections** : « Récents » et « Favoris » d'abord, puis les autres par ordre alphabétique ;
+- **listes mélangées** : les dossiers avant les fichiers.
 
 ## Pages
 
 | Page | URL |
-|------|-----|
-| Accueil : épinglés, récents, favoris et explorateur de fichiers | `/` |
-| Contenu d'un dossier | `/folder/:id` |
-| Liste de tous les dossiers | `/folders` |
-| Liste de tous les fichiers | `/files` |
-| Détail d'un fichier ou d'un dossier (versions, collections, favori, épingle) | `/details/file/:id`, `/details/folder/:id` |
-| Liste des collections (créer, renommer, supprimer) | `/collections` |
-| Contenu d'une collection | `/collections/:id` (`/collections/1` = Récents, `/collections/2` = Favoris) |
-
-## Correspondance avec le sujet
-
-| Exigence | Page / URL / Fichier |
-|----------|----------------------|
-| D1       |                      |
-| D2       |                      |
-| D3       |                      |
-| D4       |                      |
-| F1       |                      |
-| F2       |                      |
-| F3       |                      |
-| F4       |                      |
-| F5       |                      |
-| F6       |                      |
-| F7       |                      |
-| F8       |                      |
-| F9       |                      |
-| F10      |                      |
-| F11      |                      |
-| F12      |                      |
-| F13      |                      |
-| F14      |                      |
-| N1       |                      |
-| N2       |                      |
-| N3       |                      |
-| N4       |                      |
-
-| Élément        | Valeur              |
-|----------------|---------------------|
-| Entité A       |  File               |
-| Entité B       |  Directory          |
-| Relation 1-N 1 |  Versions -> File   |
-| Relation 1-N 2 |  File -> directory  |
-| Relation N-N   |  File -> Collection |
-| Seed | 5 fichiers (2 épinglés), 5 dossiers (2 épinglés), 5 collections ("Récents" + "Favoris" + 3 classiques), 10 versions |
-
-## Contenu de la seed 
-- 5 fichiers
-- 5 dossiers
-- 5 collections : "Récents" et "Favoris" sont spéciales (ni renommables ni supprimables) et 3 collections classiques
-> "Favoris" contient 2 fichiers et 1 dossier ; "Récents" est calculée à partir des versions
-- 10 versions pour que plusieurs versions soient lié à un même fichier ou dossier
-- 2 fichiers et 2 dossiers épinglés
+|---|---|
+| Accueil | `/` |
+| Fichiers | `/files`, `/files/:id`, `/files/:id/edit` |
+| Dossiers | `/folders`, `/folders/:id`, `/folders/:id/edit` |
+| Collections | `/collections`, `/collections/:id` (1 = Récents, 2 = Favoris) |
+| Détail d'une version | `/versions/:id` |

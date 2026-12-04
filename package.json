@@ -15,14 +15,10 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "concurrently \"npx @tailwindcss/cli -i ./tailwind.css -o ./public/css/tailwind/tailwind.css --minify\" \"node index.js\"",
     "dev": "concurrently \"nodemon --ext js,json,hbs index.js\" \"npx @tailwindcss/cli -i ./tailwind.css -o ./public/css/tailwind/tailwind.css --watch\"",
     "migrate-db": "drizzle-kit migrate",
     "seed-db": "node database/seed.js"
-  },
-  "_moduleAliases": {
-    "@": "."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1171.0",
@@ -31,8 +27,7 @@
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "express-fileupload": "^1.6.0",
-    "hbs": "^4.4.0",
-    "module-alias": "^2.3.5"
+    "hbs": "^4.4.0"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",

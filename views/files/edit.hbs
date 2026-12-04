@@ -1,0 +1,59 @@
+<main class="mx-auto max-w-2xl p-6">
+  {{#> back_link url="/files/" id=file.id}}Retour au fichier{{/back_link}}
+
+  <header class="mt-4">
+    <p class="text-xs font-semibold uppercase text-blue-700">Modifier le fichier</p>
+    <h1 class="mt-1 flex items-center gap-2 break-all text-2xl font-bold">
+      <i class="ph ph-file text-slate-500" aria-hidden="true"></i>{{file.displayName}}
+    </h1>
+  </header>
+
+  <div class="mt-4 grid gap-4">
+    {{#if error}}
+      <p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{{error}}</p>
+    {{/if}}
+
+    <form method="post" action="/files/{{file.id}}" class="space-y-5 rounded-xl border bg-white p-5">
+      <div>
+        <label for="name" class="block text-sm font-medium">Nom (avec l’extension)</label>
+        <input id="name" name="name" type="text" value="{{name}}" required maxlength="255"
+          class="mt-1 w-full rounded-lg border px-3 py-2">
+      </div>
+
+      <div>
+        <label for="date" class="block text-sm font-medium">Date de création</label>
+        <input id="date" name="date" type="datetime-local" value="{{date}}" required
+          class="mt-1 w-full rounded-lg border px-3 py-2">
+      </div>
+
+      <div>
+        <label for="parentId" class="block text-sm font-medium">Dossier</label>
+        <select id="parentId" name="parentId" class="cursor-pointer mt-1 w-full rounded-lg border px-3 py-2">
+          <option value="" {{#if isRoot}}selected{{/if}}>Racine</option>
+          {{#each folderOptions}}
+            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+          {{/each}}
+        </select>
+      </div>
+
+      <fieldset>
+        <legend class="text-sm font-medium">Collections</legend>
+        <div class="mt-2 flex flex-wrap gap-3">
+          {{#each collectionOptions}}
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+              <input type="checkbox" name="collections" value="{{id}}" {{#if checked}}checked{{/if}}>
+              {{name}}
+            </label>
+          {{else}}
+            <p class="text-sm text-slate-500">Aucune collection.</p>
+          {{/each}}
+        </div>
+      </fieldset>
+
+      <div class="flex gap-2">
+        <button type="submit" class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Enregistrer</button>
+        <a href="/files/{{file.id}}" class="rounded-lg border px-4 py-2 hover:bg-slate-100">Annuler</a>
+      </div>
+    </form>
+  </div>
+</main>

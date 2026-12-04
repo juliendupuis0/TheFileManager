@@ -1,19 +1,19 @@
-// Met un fichier ou un dossier au format attendu par le partial item_card.
-//   item      : ligne de la base (id, name, extension pour un fichier, pinned…)
-//   type      : 'file' ou 'folder'
-//   meta      : petite ligne de texte sous le nom (optionnelle)
-//   removable : affiche le bouton « Retirer » (pages de collection)
-function toCard(item, type, meta = null, removable = false) {
+// Full name of a file: "rapport.pdf"
+function displayName(item) {
+    return item.extension ? `${item.name}.${item.extension}` : item.name;
+}
+
+// Data for the item_card partial. meta = small text under the name (optional).
+function toCard(item, type, meta = null) {
     return {
         id: item.id,
         type,
-        isFolder: type === 'folder',
-        displayName: type === 'file' && item.extension ? `${item.name}.${item.extension}` : item.name,
-        href: `/details/${type}/${item.id}`,
+        isFolder: type === "folder",
+        displayName: type === "file" ? displayName(item) : item.name,
+        href: type === "folder" ? `/folders/${item.id}` : `/files/${item.id}`,
         pinned: item.pinned,
         meta,
-        removable,
     };
 }
 
-module.exports = { toCard };
+module.exports = { displayName, toCard };

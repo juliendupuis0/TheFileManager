@@ -1,0 +1,5 @@
+{{!-- "← Retour" link. href = url + id (id is optional), the text goes inside the block:
+     {{#> back_link url="/folders/" id=parent.id}}Retour à « {{parent.name}} »{{/back_link}} --}}
+<a href="{{url}}{{id}}" class="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+  <i class="ph ph-arrow-left" aria-hidden="true"></i>{{> @partial-block}}
+</a>

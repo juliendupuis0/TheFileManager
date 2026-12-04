@@ -1,66 +1,56 @@
-require('dotenv').config();
-const path = require('path');
-require("module-alias/register");
+require("dotenv").config();
+const path = require("path");
 
 const express = require("express");
 const hbs = require("hbs");
-const bodyParser = require('body-parser');
-const fileUpload = require('express-fileupload');
-const authMiddleware = require('@/middleware/auth');
+const fileUpload = require("express-fileupload");
 
-//Initialize our S3 bucket, if it doesn't exist, create it.
-//It doesn't depend on anything so we call it first.
-const { s3, initializeStorage } = require("@/config/s3");
-initializeStorage().catch(error => {
-	console.error("Failed to initialize S3 storage:", error.message);
-	process.exit(1);
+// Connect to S3 (and create the bucket if needed)
+const { initializeStorage } = require("./config/s3");
+initializeStorage().catch((error) => {
+    console.error("Failed to initialize S3 storage:", error.message);
+    process.exit(1);
 });
 
 const app = express();
 
-//Allow the hbs files to access the public folder.
-app.use(express.static(path.join(__dirname, 'public')));
+// Public folder (compiled Tailwind CSS)
+app.use(express.static(path.join(__dirname, "public")));
 
 app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "views"));
 hbs.registerPartials(path.join(__dirname, "views", "partials"));
 
-//We can limit req sizes.
-//app.use(bodyParser.json({ limit: '10mb' }));
-app.use(express.json());
-app.use(bodyParser.json());
+// Usable in the views: {{formatDate file.date}}
+const { formatDate } = require("./helpers/formatDate");
+hbs.registerHelper("formatDate", formatDate);
+
+// Form fields -> req.body
+app.use(express.urlencoded({ extended: true }));
+// Imported files -> req.files
 app.use(fileUpload());
-app.use(authMiddleware);
 
-//Load the routes.
-require('@/config/loadRoutes')(app);
+// Every file of routes/
+require("./config/loadRoutes")(app);
 
-//|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|
-//|   _____ ____  ____   ___  ____  ____    |
-//|  | ____|  _ \|  _ \ / _ \|  _ \/ ___|   |
-//|  |  _| | |_) | |_) | | | | |_) \___ \   |
-//|  | |___|  _ <|  _ <| |_| |  _ < ___) |  |
-//|  |_____|_| \_\_| \_\\___/|_| \_\____/   |
-//|_________________________________________|
+// No route matched -> 404
 app.use((req, res, next) => {
-	res.status(404).render("404");
+    res.status(404).render("404");
 });
 
+// A route called next(error) -> 500, details in the terminal
 app.use((err, req, res, next) => {
-	console.error(`Erreur sur ${req.method} ${req.originalUrl} :`, err);
-	res.status(500).json({
-		message: "Erreur interne du serveur."
-	});
+    console.error(`Error on ${req.method} ${req.originalUrl}:`, err);
+    res.status(500).render("error");
 });
 
-//|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|
-//|   _     ___ ____ _____ _____ _   _   |
-//|  | |   |_ _/ ___|_   _| ____| \ | |  |
-//|  | |    | |\___ \ | | |  _| |  \| |  |
-//|  | |___ | | ___) || | | |___| |\  |  |
-//|  |_____|___|____/ |_| |_____|_| \_|  |
-//|______________________________________|
-const PORT = process.env.SERVER_PORT ?? 4000;
-app.listen(PORT, () => {
-	console.log(`App is up and running on http://localhost:${PORT}`)
-})
+// Port 3000 by default, like in .env.example
+const PORT = process.env.SERVER_PORT ?? 3000;
+// Express 5 passes the error (e.g. port already used) to this callback
+app.listen(PORT, (error) => {
+    if (error) {
+        console.error(`Cannot start on port ${PORT}:`, error.message);
+        process.exit(1);
+    }
+    console.log(`App is up and running on http://localhost:${PORT}`);
+});

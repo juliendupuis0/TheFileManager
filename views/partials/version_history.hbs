@@ -1,0 +1,16 @@
+{{!-- Version history (versions from toVersionRows), most recent first --}}
+<section class="rounded-xl border bg-white p-5 md:col-span-2">
+  <h2 class="text-lg font-semibold">Historique des versions</h2>
+  <ol class="mt-3 space-y-2">
+    {{#each versions}}
+      <li>
+        <a href="/versions/{{id}}" class="block rounded-lg border border-slate-200 px-3 py-2 text-sm hover:border-blue-300 hover:bg-slate-50">
+          <span class="block font-medium text-slate-800">{{label}}</span>
+          <span class="mt-1 block text-xs text-slate-500">{{formatDate date}}</span>
+        </a>
+      </li>
+    {{else}}
+      <li class="text-sm text-slate-500">Aucune version enregistrée.</li>
+    {{/each}}
+  </ol>
+</section>

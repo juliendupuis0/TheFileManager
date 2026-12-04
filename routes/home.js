@@ -1,35 +1,34 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const { allFilesWithParent, pinnedItems } = require("@/modele/modeleFile.js");
-const { directoryById, allDirectoriesWithParent } = require("@/modele/modeleDirectory.js");
-const { recentItems, filesOfCollection, directoriesOfCollection } = require("@/modele/modeleCollection.js");
-const { FAVORIS_ID, RECENTS_ID, MAX_PINNED } = require("@/config/collections.js");
-const { formatDate } = require("@/helpers/formatDate.js");
-const { toCard } = require("@/helpers/itemCard.js");
+const { pinnedItems, getItemsInDirectory } = require("../models/file.js");
+const { recentItems, filesOfCollection, directoriesOfCollection } = require("../models/collection.js");
+const { FAVORIS_ID, RECENTS_ID, MAX_PINNED } = require("../config/collections.js");
+const { formatDate } = require("../helpers/formatDate.js");
+const { toCard } = require("../helpers/itemCard.js");
 
-// Nombre d'éléments montrés par section sur l'accueil (le reste via « Voir tout »).
+// Items per section (the rest via "Voir tout")
 const HOME_SECTION_LIMIT = 6;
 
-// Données de mise en avant de l'accueil : épinglés, récents et favoris.
+// Pinned items, recent items and favorites
 async function getHighlights() {
     const pinned = await pinnedItems();
     const pinnedCards = [
-        ...pinned.directories.map((item) => toCard({ ...item, pinned: false }, 'folder')),
-        ...pinned.files.map((item) => toCard({ ...item, pinned: false }, 'file')),
+        ...pinned.directories.map((item) => toCard({ ...item, pinned: false }, "folder")),
+        ...pinned.files.map((item) => toCard({ ...item, pinned: false }, "file")),
     ];
 
-    // Récents : dossiers et fichiers mélangés, du plus récent au plus ancien.
+    // Most recent first
     const recents = await recentItems();
     const recentCards = [
-        ...recents.directories.map((item) => ({ item, type: 'folder' })),
-        ...recents.files.map((item) => ({ item, type: 'file' })),
+        ...recents.directories.map((item) => ({ item, type: "folder" })),
+        ...recents.files.map((item) => ({ item, type: "file" })),
     ]
         .sort((a, b) => b.item.lastDate - a.item.lastDate)
         .map(({ item, type }) => toCard(item, type, formatDate(item.lastDate)));
 
     const favoriteCards = [
-        ...(await directoriesOfCollection(FAVORIS_ID)).map((item) => toCard(item, 'folder')),
-        ...(await filesOfCollection(FAVORIS_ID)).map((item) => toCard(item, 'file')),
+        ...(await directoriesOfCollection(FAVORIS_ID)).map((item) => toCard(item, "folder")),
+        ...(await filesOfCollection(FAVORIS_ID)).map((item) => toCard(item, "file")),
     ];
 
     return {
@@ -44,32 +43,18 @@ async function getHighlights() {
     };
 }
 
-router.get("/files", async (req, res) => {
-    const files = (await allFilesWithParent()).map((item) => ({
-        ...item,
-        displayName: item.extension ? `${item.name}.${item.extension}` : item.name,
-        date: formatDate(item.date),
-    }));
-    res.render("files", { files });
-});
-
-router.get("/folders", async (req, res) => {
-    const folders = (await allDirectoriesWithParent()).map((item) => ({
-        ...item,
-        date: formatDate(item.date),
-    }));
-    res.render("folders", { folders });
-});
-
-router.get("/", async (req, res) => {
-    res.render("index", { highlights: await getHighlights() });
-});
-
-router.get("/folder/:id", async (req, res) => {
-    const id = Number(req.params.id) || 0;
-    const [folder] = await directoryById(id);
-    if (!folder) return res.status(404).render("404");
-    res.render("index", { id: folder.id, name: folder.name });
+// Home page: highlights, then the content of the root
+router.get("/", async (req, res, next) => {
+    try {
+        const root = await getItemsInDirectory(null);
+        res.render("index", {
+            highlights: await getHighlights(),
+            rootFolders: root.directories.map((item) => toCard(item, "folder")),
+            rootFiles: root.files.map((item) => toCard(item, "file")),
+        });
+    } catch (error) {
+        next(error); // Error page (500)
+    }
 });
 
 module.exports = router;
