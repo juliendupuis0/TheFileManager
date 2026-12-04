@@ -1,5 +1,6 @@
 // Database queries for collections and their links to files and folders (N-N relation)
-const { eq, and, asc, desc, gte, count, max } = require("drizzle-orm");
+const { eq, and, desc, gte, count, max } = require("drizzle-orm");
+const { sortByName } = require("../helpers/sortByName.js");
 const db = require("../database/db.js");
 const { file, directory, collection, directoryCollections, fileCollections, versions } = require("../database/schema.js");
 
@@ -14,9 +15,8 @@ async function collectionById(id) {
 
 // All collections, sorted by name
 async function allCollections() {
-    return db.select({ id: collection.id, name: collection.name })
-        .from(collection)
-        .orderBy(asc(collection.name));
+    return sortByName(await db.select({ id: collection.id, name: collection.name })
+        .from(collection));
 }
 
 // Returns [collection] with this name, or []
@@ -29,20 +29,18 @@ async function collectionByName(name) {
 
 // Files in collection `id`, sorted by name
 async function filesOfCollection(id) {
-    return db.select({ id: file.id, name: file.name, extension: file.extension, date: file.date, pinned: file.pinned })
+    return sortByName(await db.select({ id: file.id, name: file.name, extension: file.extension, date: file.date, pinned: file.pinned })
         .from(file)
         .innerJoin(fileCollections, eq(file.id, fileCollections.fileId))
-        .where(eq(fileCollections.collectionId, id))
-        .orderBy(asc(file.name));
+        .where(eq(fileCollections.collectionId, id)));
 }
 
 // Folders in collection `id`, sorted by name
 async function directoriesOfCollection(id) {
-    return db.select({ id: directory.id, name: directory.name, date: directory.date, pinned: directory.pinned })
+    return sortByName(await db.select({ id: directory.id, name: directory.name, date: directory.date, pinned: directory.pinned })
         .from(directory)
         .innerJoin(directoryCollections, eq(directory.id, directoryCollections.directoryId))
-        .where(eq(directoryCollections.collectionId, id))
-        .orderBy(asc(directory.name));
+        .where(eq(directoryCollections.collectionId, id)));
 }
 
 // Number of files and folders in each collection: { collectionId: number } (GROUP BY)
