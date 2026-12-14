@@ -7,10 +7,15 @@
 <p align="center">Un gestionnaire de fichiers dans le navigateur, avec collections et historique des versions.</p>
 
 <p align="center">
+  <a href="#aperçu">Aperçu</a> ·
   <a href="#lancement">Lancement</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#pages">Pages</a> ·
   <a href="#correspondance-avec-le-sujet">Correspondance avec le sujet</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/parcours.gif" width="800" alt="Créer un dossier, y importer un fichier, l'épingler">
 </p>
 
 ## Présentation
@@ -21,6 +26,14 @@ Les créations, renommages, déplacements et changements de date sont enregistr�
 Les fichiers et les dossiers se rangent dans des collections, dont « Récents » et « Favoris », affichées sur l'accueil avec les éléments épinglés.
 
 Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'une redirection.
+
+## Aperçu
+
+| Accueil | Dossier |
+|---|---|
+| ![Accueil : épinglés, récents, favoris](docs/screenshots/accueil.png) | ![Contenu et historique d'un dossier](docs/screenshots/dossier.png) |
+| **Fichier** | **Collection** |
+| ![Détail d'un fichier et ses versions](docs/screenshots/fichier.png) | ![Collection « Récents »](docs/screenshots/collection.png) |
 
 ## Stack technique
 
