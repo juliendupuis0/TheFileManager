@@ -1,7 +1,7 @@
 {
   "name": "thefilemanager",
   "version": "1.0.0",
-  "description": "The File Manager aka TFM is a file management tool that allows users to browse their files, create folders, and store documents. Files and folders can be assigned predefined tags or custom tags created by the user. The \"Recent\" and \"Favorites\" tags are predefined and prominently displayed upon entering the main menu.",
+  "description": "Gestionnaire de fichiers dans le navigateur : dossiers, fichiers, collections et historique des versions.",
   "homepage": "https://github.com/juliendupuis0/TheFileManager#readme",
   "bugs": {
     "url": "https://github.com/juliendupuis0/TheFileManager/issues"
