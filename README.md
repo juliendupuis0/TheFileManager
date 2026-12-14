@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/icon.svg" width="96" alt="Logo The File Manager">
+  <img src="public/icon.svg" width="64" alt="Logo The File Manager">
 </p>
 
 <h1 align="center">The File Manager</h1>
