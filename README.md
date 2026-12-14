@@ -1,4 +1,22 @@
-# The File Manager
+<p align="center">
+  <img src="public/icon.svg" width="64" alt="Logo The File Manager">
+</p>
+
+<h1 align="center">The File Manager</h1>
+
+<p align="center">Un gestionnaire de fichiers dans le navigateur, avec collections et historique des versions.</p>
+
+<p align="center">
+  <a href="#aperçu">Aperçu</a> ·
+  <a href="#lancement">Lancement</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#pages">Pages</a> ·
+  <a href="#correspondance-avec-le-sujet">Correspondance avec le sujet</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/parcours.gif" width="800" alt="Créer un dossier, y importer un fichier, l'épingler">
+</p>
 
 ## Présentation
 
@@ -9,6 +27,14 @@ Les fichiers et les dossiers se rangent dans des collections, dont « Récents �
 
 Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'une redirection.
 
+## Aperçu
+
+| Accueil | Dossier |
+|---|---|
+| ![Accueil : épinglés, récents, favoris](docs/screenshots/accueil.png) | ![Contenu et historique d'un dossier](docs/screenshots/dossier.png) |
+| **Fichier** | **Collection** |
+| ![Détail d'un fichier et ses versions](docs/screenshots/fichier.png) | ![Collection « Récents »](docs/screenshots/collection.png) |
+
 ## Stack technique
 
 - **Langage** : JavaScript (Node.js)
@@ -18,6 +44,18 @@ Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'un
 - **Base de données** : SQLite, avec Drizzle ORM (schéma, migrations, requêtes)
 - **Contenu des fichiers** : SeaweedFS (compatible S3) dans Docker, client `@aws-sdk/client-s3`
 - **Import de fichiers** : `express-fileupload`
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Navigateur"] -->|formulaire ou lien| R["Routes Express<br>routes/"]
+    R -->|page HTML| V["Vues Handlebars<br>views/"]
+    V --> B
+    R --> M["Modèles<br>models/"]
+    M -->|Drizzle ORM| DB[("SQLite<br>métadonnées")]
+    R -->|client S3| S3[("SeaweedFS<br>contenu des fichiers")]
+```
 
 ## Prérequis
 
@@ -54,7 +92,8 @@ URL de l'application une fois lancée : http://localhost:3000
 
 Pour arrêter : `Ctrl+C`, puis `docker compose down`.
 
-## Désinstallation
+<details>
+<summary><h2>Désinstallation</h2></summary>
 
 Depuis le dossier du projet :
 
@@ -67,11 +106,14 @@ docker rmi chrislusf/seaweedfs:4.54
 cd .. && rm -rf TheFileManager
 ```
 
+</details>
+
 ## Comptes de test
 
 Aucun : l'application n'a pas de connexion.
 
-## Correspondance avec le sujet
+<details>
+<summary><h2>Correspondance avec le sujet</h2></summary>
 
 ### Entités, relations et seed
 
@@ -116,6 +158,8 @@ Toutes les listes sont triées par ordre alphabétique, sans tenir compte des ma
 - **Récents** et **historique des versions** : du plus récent au plus ancien ;
 - **page des collections** : « Récents » et « Favoris » d'abord, puis les autres par ordre alphabétique ;
 - **listes mélangées** : les dossiers avant les fichiers.
+
+</details>
 
 ## Pages
 
