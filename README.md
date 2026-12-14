@@ -36,12 +36,12 @@ Tout est rendu côté serveur : chaque action est un formulaire HTML, suivi d'un
 
 ```mermaid
 flowchart LR
-    B[Navigateur] -->|formulaire ou lien| R[Routes Express<br>routes/]
-    R -->|page HTML| V[Vues Handlebars<br>views/]
+    B["Navigateur"] -->|formulaire ou lien| R["Routes Express<br>routes/"]
+    R -->|page HTML| V["Vues Handlebars<br>views/"]
     V --> B
-    R --> M[Modèles<br>models/]
-    M -->|Drizzle ORM| DB[(SQLite<br>métadonnées)]
-    R -->|client S3| S3[(SeaweedFS<br>contenu des fichiers)]
+    R --> M["Modèles<br>models/"]
+    M -->|Drizzle ORM| DB[("SQLite<br>métadonnées")]
+    R -->|client S3| S3[("SeaweedFS<br>contenu des fichiers")]
 ```
 
 ## Prérequis
